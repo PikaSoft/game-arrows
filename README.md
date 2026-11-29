@@ -52,6 +52,7 @@ Real-time games pause while it is open.
 | Cave Glider | Hold to climb, let go to sink, through a winding cave. Endless. |
 | Hop Across | Hop a chick over a busy road and along logs in a stream to fill the nests. Endless. |
 | Block Fall | Steer falling pieces of four blocks; full rows clear. Endless. |
+| Number Gobble | Gobble every number on the grid that fits the rule, and dodge the Prowlers. Endless. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -1778,6 +1779,47 @@ The rules (`src/games/fall/core/sim.ts`) have no drawing or timing of their own;
 passes in the time each frame. `src/games/fall/core/pieces.ts` holds the shapes and the
 turning offsets.
 
+## Number Gobble
+
+A grid of numbers, 6 wide and 5 tall, with a rule above it such as "Multiples of 4",
+"Factors of 36", "Prime numbers", "Between 20 and 30" or "Equals 12" (where each square
+shows a sum or difference like `7+5` or `15-3`). Move the Gobbler around the grid and
+gobble every number that fits the rule, while Prowlers wander on from the edges. Endless:
+the game ends when the last life is lost, and the best score is kept.
+
+### Rules
+
+- **Touch:** swipe to move one square (one move per swipe), tap to gobble the number
+  you are on. **Keys:** arrows or WASD move, Space or Enter gobbles, P pauses.
+- **Gobbling:** a number that fits scores 5 x the board and leaves an empty square. One
+  that doesn't fit costs a life, and a toast says why ("21 is not prime: 3 x 7 = 21").
+- **Boards:** a board is cleared when no number on it fits the rule. That scores
+  50 x the board, the next board starts after a short rest, and every 5 boards cleared
+  gives a life back (3 at the start, 5 at most).
+- **Prowlers:** each one shows a flashing marker on an edge square for a second, then
+  walks on from there. Markers never appear right beside the Gobbler. Roamers walk
+  straight across; Trackers (from board 4) step towards the Gobbler and give up after
+  14 steps; Sowers (from board 7) wander and sometimes drop a new number, which may fit
+  the rule, on the empty square they leave. Touching a Prowler costs a life and puts the
+  Gobbler back in the middle, with Prowlers nearby cleared away and 1.5 seconds in which
+  it can't be caught.
+- **Bests:** best score, furthest board and most numbers gobbled in one game.
+
+### Boards
+
+Boards 1 to 9 bring in one kind of rule each: even numbers, multiples of 2 or 3, sums,
+greater than, multiples, factors, primes, differences, and between. After that
+each board picks any kind. Plain numbers go up to 30 at first and up to 99 by board 25;
+multiples go up to 12, factors use numbers up to 100, and sums and differences equal up
+to 30. Wrong answers on "Equals" boards are always 1 to 3 away from the target, so they
+have to be worked out. Between 35% and 55% of each board fits the rule, never fewer than
+6 squares. Prowlers also ramp up to board 25: up to 4 at once, stepping every 1.1 s at
+first and every 0.42 s at the end, with a new one every 7 s at first and every 2.6 s at
+the end.
+
+The maths (`src/games/gobble/core/rules.ts`) and the game (`src/games/gobble/core/sim.ts`)
+have no drawing or timing of their own; the UI passes in the time each frame.
+
 ## Development
 
 ```bash
@@ -1789,7 +1831,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D. There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 

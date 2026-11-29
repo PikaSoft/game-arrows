@@ -399,4 +399,17 @@ export const HELP: Record<string, Help> = {
       'Keys: arrows or A and D to move, Up, W or X to turn, Z to turn back, Down to drop faster, Space to drop at once, C or Shift to hold, P to pause.',
     ],
   },
+  gobble: {
+    goal: 'Each board has a rule, like "Multiples of 4" or "Equals 12". Gobble every number that fits it to clear the board, and keep away from the Prowlers. The game ends when your lives run out.',
+    tips: [
+      'Swipe to move one square. Tap to gobble the number you are on. Eat every number that fits the rule. Tap to start.',
+      'Gobbling a number that does not fit costs a life, and a note says why.',
+      'Rules: even or odd numbers, multiples, factors, prime numbers, greater than, less than, between two numbers, and sums or differences that equal a number.',
+      'A flashing square on the edge means a Prowler is about to walk on there. Touching one costs a life; you start again in the middle and cannot be caught for a moment.',
+      'Roamers walk straight across. Trackers (from board 4) come after you. Sowers (from board 7) wander and drop new numbers on empty squares.',
+      'Points: 5 for each number, times the board. Clearing a board scores 50 times the board. Every 5 boards cleared gives a life back, up to 5.',
+      'Boards get harder as you go: bigger numbers, new rules, and more Prowlers that move faster.',
+      'Keys: arrows or W, A, S and D to move, Space or Enter to gobble, P to pause.',
+    ],
+  },
 };
