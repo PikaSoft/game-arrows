@@ -251,10 +251,10 @@ describe('storage', () => {
     expect(loadFruit().saved?.seed).toBe(1);
     noteBests(p, 30, 4);
     recordGame(p, 20, 6);
-    expect(p).toEqual({ bestScore: 30, bestFruit: 6, games: 1, saved: null, bounce: 'low', tilt: true, shake: true });
+    expect(p).toEqual({ bestScore: 30, bestFruit: 6, bestWatermelons: 0, games: 1, saved: null, bounce: 'low', tilt: true, shake: true });
     expect(JSON.parse(mem.get(FRUIT_KEY)!).bestScore).toBe(30);
     resetFruit(p);
-    expect(loadFruit()).toEqual({ bestScore: 0, bestFruit: -1, games: 0, saved: null, bounce: 'low', tilt: true, shake: true });
+    expect(loadFruit()).toEqual({ bestScore: 0, bestFruit: -1, bestWatermelons: 0, games: 0, saved: null, bounce: 'low', tilt: true, shake: true });
   });
 });
 
