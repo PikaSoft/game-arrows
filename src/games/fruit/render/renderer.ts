@@ -384,7 +384,7 @@ export class FruitRenderer {
         break;
       }
       default: {
-        // Melon: stripes that bow outward.
+        // Watermelon: stripes that bow outward.
         ctx.lineWidth = 0.13;
         for (let i = -2; i <= 2; i++) {
           ctx.beginPath();

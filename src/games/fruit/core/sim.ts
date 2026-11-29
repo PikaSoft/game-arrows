@@ -23,14 +23,22 @@ export const DEALT_TIERS = 5;
 /** Bonus for popping two of the largest fruit. */
 export const POP_BONUS = 100;
 /** Most the bucket can lean when the phone is tipped, in degrees. */
-export const MAX_TILT_DEG = 8;
+export const MAX_TILT_DEG = 16;
 const MAX_TILT = (MAX_TILT_DEG * Math.PI) / 180;
 /** Upward speed a full-strength shake gives a fruit (bucket depths per second). */
 export const SHAKE_KICK = 1.1;
 
-export const FRUITS = ['Blueberry', 'Raspberry', 'Lime', 'Plum', 'Lemon', 'Orange', 'Apple', 'Grapefruit', 'Coconut', 'Melon'] as const;
+export const FRUITS = ['Blueberry', 'Raspberry', 'Lime', 'Plum', 'Lemon', 'Orange', 'Apple', 'Grapefruit', 'Coconut', 'Watermelon'] as const;
 export const RADII = [0.042, 0.054, 0.068, 0.084, 0.103, 0.126, 0.153, 0.186, 0.222, 0.262] as const;
 export const TOP_TIER = RADII.length - 1;
+
+/** "lemon", or "3 watermelons" once the largest fruit has been made. */
+export function biggestLabel(tier: number, watermelons: number): string {
+  if (tier < 0 || tier > TOP_TIER) return 'none';
+  if (tier < TOP_TIER) return FRUITS[tier].toLowerCase();
+  const n = Math.max(1, watermelons);
+  return `${n} ${n === 1 ? 'watermelon' : 'watermelons'}`;
+}
 
 /** Points for making a fruit of this size by merging: 1, 3, 6, 10… */
 export const pointsFor = (tier: number): number => (tier * (tier + 1)) / 2;
@@ -90,6 +98,8 @@ export interface SavedFruit {
   next: number;
   score: number;
   biggest: number;
+  /** Watermelons (the largest fruit) made this game. Missing in older saves. */
+  watermelons?: number;
   nextId: number;
   cooldown: number;
   overflow: number;
@@ -104,6 +114,8 @@ export class FruitSim {
   score = 0;
   /** Largest fruit made so far (the size index). */
   biggest = 0;
+  /** How many of the largest fruit have been made so far. */
+  watermelons = 0;
   over = false;
   /**
    * How far gravity leans from straight down, in radians (positive pulls to the right).
@@ -307,6 +319,7 @@ export class FruitSim {
           made.push(m);
           this.score += pointsFor(tier);
           this.biggest = Math.max(this.biggest, tier);
+          if (tier === TOP_TIER) this.watermelons++;
           ev.merges.push({ x: m.x, y: m.y, tier });
         }
         break;
@@ -323,6 +336,7 @@ export class FruitSim {
       next: this.next,
       score: this.score,
       biggest: this.biggest,
+      watermelons: this.watermelons,
       nextId: this.nextId,
       cooldown: this.cooldown,
       overflow: this.overflow,
@@ -349,6 +363,10 @@ export class FruitSim {
         if (!tierOk(b.tier) || ![b.id, b.x, b.y, b.vx, b.vy, b.angle, b.spin].every(ok)) return null;
         sim.bodies.push({ id: b.id, tier: b.tier, x: b.x, y: b.y, vx: b.vx, vy: b.vy, angle: b.angle, spin: b.spin, landed: !!b.landed });
       }
+      // Older saves did not count watermelons: assume at least the ones still in the bucket.
+      const inBucket = sim.bodies.filter((b) => b.tier === TOP_TIER).length;
+      const counted = ok(s.watermelons) && s.watermelons >= 0 ? Math.floor(s.watermelons) : 0;
+      sim.watermelons = Math.max(counted, inBucket, sim.biggest === TOP_TIER ? 1 : 0);
       return sim;
     } catch {
       return null;
