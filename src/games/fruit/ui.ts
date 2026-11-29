@@ -1,6 +1,6 @@
 import { fruitLogo, icons } from '../../shared/icons';
 import { GameModule, Shell } from '../types';
-import { BOUNCE_LEVELS, BounceLevel, FRUITS, FruitSim, SavedFruit, STEP_HZ, StepEvents, W, isBounceLevel } from './core/sim';
+import { BOUNCE_LEVELS, BounceLevel, FruitSim, biggestLabel, SavedFruit, STEP_HZ, StepEvents, W, isBounceLevel } from './core/sim';
 import { FruitProgress, loadFruit, noteBests, recordGame, resetFruit, saveFruit } from './game/storage';
 import { FruitRenderer } from './render/renderer';
 import { PhoneTilt } from './game/tilt';
@@ -77,7 +77,7 @@ export function createFruit(shell: Shell): GameModule {
       $('#fd-play').className = p.saved ? 'btn secondary' : 'btn';
       $('#fd-play').textContent = p.saved ? 'New game' : p.games ? 'Play again' : 'Play';
       $('#fd-total').textContent = p.games
-        ? `Best score: ${p.bestScore} · Biggest fruit: ${FRUITS[p.bestFruit]?.toLowerCase() ?? 'none'} · ${p.games} ${p.games === 1 ? 'game' : 'games'}`
+        ? `Best score: ${p.bestScore} · Biggest fruit: ${biggestLabel(p.bestFruit, p.bestWatermelons)} · ${p.games} ${p.games === 1 ? 'game' : 'games'}`
         : '';
     } else requestAnimationFrame(() => renderer.resize());
   }
@@ -141,7 +141,7 @@ export function createFruit(shell: Shell): GameModule {
   function begin(saved: SavedFruit | null) {
     closeModal();
     // A game left unfinished still counts towards the bests when it is replaced.
-    if (!saved && progress.saved) noteBests(progress, progress.saved.score, progress.saved.biggest);
+    if (!saved && progress.saved) noteBests(progress, progress.saved.score, progress.saved.biggest, progress.saved.watermelons ?? 0);
     sim = (saved && FruitSim.restore(saved)) || new FruitSim((Date.now() ^ (Math.random() * 1e9)) >>> 0);
     sim.restitution = BOUNCE_LEVELS[progress.bounce];
     renderer.setSim(sim);
@@ -185,7 +185,7 @@ export function createFruit(shell: Shell): GameModule {
     const s = sim;
     if (!s) return;
     $('#fd-stats').innerHTML = `Score <b>${s.score}</b> · Best <b>${Math.max(progress.bestScore, s.score)}</b>`;
-    $('#fd-sub').textContent = s.bodies.length ? `Biggest: ${FRUITS[s.biggest].toLowerCase()}` : '';
+    $('#fd-sub').textContent = s.bodies.length ? `Biggest: ${biggestLabel(s.biggest, s.watermelons)}` : '';
   }
 
   function handle(ev: StepEvents) {
@@ -206,7 +206,7 @@ export function createFruit(shell: Shell): GameModule {
       shell.vibrate([30, 60, 30]);
       const best = s.score > progress.bestScore && s.score > 0;
       const prev = progress.bestScore;
-      recordGame(progress, s.score, s.biggest);
+      recordGame(progress, s.score, s.biggest, s.watermelons);
       updateHud();
       setTimeout(() => showOver(s, best, prev), 900);
     }
@@ -302,7 +302,7 @@ export function createFruit(shell: Shell): GameModule {
     if (best) sfx.chime();
     openModal(
       `<h2>${best ? 'New best score!' : 'The bucket overflowed'}</h2>
-       <div class="result-line">Score <b>${s.score}</b> · Biggest fruit: ${FRUITS[s.biggest].toLowerCase()}</div>
+       <div class="result-line">Score <b>${s.score}</b> · Biggest fruit: ${biggestLabel(s.biggest, s.watermelons)}</div>
        <p>${best ? (prev ? `Your old best was ${prev}.` : 'Your first full bucket.') : `Your best is ${progress.bestScore}.`}</p>
        <div class="actions">
          <button class="btn" data-action="again">Play again</button>

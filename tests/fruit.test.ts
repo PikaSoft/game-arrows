@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { BOUNCE_LEVELS, FruitSim, H, MAX_TILT_DEG, OVERFLOW_S, POP_BONUS, RADII, STEP_HZ, TOP_TIER, W, pointsFor } from '../src/games/fruit/core/sim';
+import { BOUNCE_LEVELS, FruitSim, H, MAX_TILT_DEG, OVERFLOW_S, POP_BONUS, RADII, STEP_HZ, TOP_TIER, W, biggestLabel, pointsFor } from '../src/games/fruit/core/sim';
 import { sidewaysTip, tiltFromPhone } from '../src/games/fruit/game/tilt';
 import { SHAKE_MIN, shakeStrength } from '../src/games/fruit/game/shake';
 import { FRUIT_KEY, loadFruit, noteBests, recordGame, resetFruit, saveFruit } from '../src/games/fruit/game/storage';
@@ -123,6 +123,39 @@ describe('merging', () => {
   });
 });
 
+describe('watermelons', () => {
+  test('making the largest fruit is counted, kept in saves, and shown with the count', () => {
+    const sim = new FruitSim(3);
+    dropTier(sim, TOP_TIER - 1, 0.25);
+    run(sim, 2);
+    dropTier(sim, TOP_TIER - 1, 0.25);
+    run(sim, 2);
+    expect(sim.biggest).toBe(TOP_TIER);
+    expect(sim.watermelons).toBe(1);
+    const back = FruitSim.restore(JSON.parse(JSON.stringify(sim.save())))!;
+    expect(back.watermelons).toBe(1);
+    expect(biggestLabel(TOP_TIER, 1)).toBe('1 watermelon');
+    expect(biggestLabel(TOP_TIER, 3)).toBe('3 watermelons');
+    expect(biggestLabel(4, 0)).toBe('lemon');
+    expect(biggestLabel(-1, 0)).toBe('none');
+  });
+
+  test('older saves without a count still show at least one', () => {
+    const sim = new FruitSim(3);
+    sim.biggest = TOP_TIER;
+    const saved = sim.save();
+    delete saved.watermelons;
+    expect(FruitSim.restore(saved)!.watermelons).toBe(1);
+  });
+
+  test('the most watermelons in one game is kept as a best', () => {
+    const p = loadFruit();
+    recordGame(p, 500, TOP_TIER, 3);
+    recordGame(p, 100, TOP_TIER, 1);
+    expect(p.bestWatermelons).toBe(3);
+  });
+});
+
 describe('overflow', () => {
   test('a fruit falling past the rim does not end the game', () => {
     const sim = new FruitSim(4);
@@ -212,16 +245,16 @@ describe('storage', () => {
       removeItem: (k: string) => mem.delete(k),
     };
     const p = loadFruit();
-    expect(p).toEqual({ bestScore: 0, bestFruit: -1, games: 0, saved: null, bounce: 'low', tilt: true, shake: true });
+    expect(p).toEqual({ bestScore: 0, bestFruit: -1, bestWatermelons: 0, games: 0, saved: null, bounce: 'low', tilt: true, shake: true });
     p.saved = new FruitSim(1).save();
     saveFruit(p);
     expect(loadFruit().saved?.seed).toBe(1);
     noteBests(p, 30, 4);
     recordGame(p, 20, 6);
-    expect(p).toEqual({ bestScore: 30, bestFruit: 6, games: 1, saved: null, bounce: 'low', tilt: true, shake: true });
+    expect(p).toEqual({ bestScore: 30, bestFruit: 6, bestWatermelons: 0, games: 1, saved: null, bounce: 'low', tilt: true, shake: true });
     expect(JSON.parse(mem.get(FRUIT_KEY)!).bestScore).toBe(30);
     resetFruit(p);
-    expect(loadFruit()).toEqual({ bestScore: 0, bestFruit: -1, games: 0, saved: null, bounce: 'low', tilt: true, shake: true });
+    expect(loadFruit()).toEqual({ bestScore: 0, bestFruit: -1, bestWatermelons: 0, games: 0, saved: null, bounce: 'low', tilt: true, shake: true });
   });
 });
 
