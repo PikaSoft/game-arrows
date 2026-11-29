@@ -11,6 +11,7 @@ import { createFence } from './games/fence/ui';
 import { createFlip } from './games/flip/ui';
 import { createFruit } from './games/fruit/ui';
 import { createGlider } from './games/glider/ui';
+import { createGobble } from './games/gobble/ui';
 import { createHop } from './games/hop/ui';
 import { createRaiders } from './games/raiders/ui';
 import { createIce } from './games/ice/ui';
@@ -315,6 +316,7 @@ games.push(
   createGlider(shell),
   createHop(shell),
   createFall(shell),
+  createGobble(shell),
 );
 
 document.addEventListener('keydown', (e) => {
