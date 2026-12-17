@@ -53,6 +53,7 @@ Real-time games pause while it is open.
 | Hop Across | Hop a chick over a busy road and along logs in a stream to fill the nests. Endless. |
 | Block Fall | Steer falling pieces of four blocks; full rows clear. Endless. |
 | Number Gobble | Gobble every number on the grid that fits the rule, and dodge the Prowlers. Endless. |
+| Rock Blaster | Steer a ship through drifting rocks and blast them into smaller pieces. Endless. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -1820,6 +1821,47 @@ the end.
 The maths (`src/games/gobble/core/rules.ts`) and the game (`src/games/gobble/core/sim.ts`)
 have no drawing or timing of their own; the UI passes in the time each frame.
 
+## Rock Blaster
+
+Big rocks drift and spin across a field with no edges: anything that flies off one side
+comes back on the other. Steer your ship around the field while it fires by itself, and
+break every rock into smaller and smaller pieces. Endless: clear wave after wave and score
+as much as you can before your lives run out.
+
+### Rules
+
+- **Touch:** press anywhere and drag. A stick appears where your finger went down; the
+  ship turns to point the way you drag and flies that way, harder the further you drag
+  (full push at about 56 pixels). It only pushes once it faces roughly the right way, so
+  a hard turn doesn't send it off sideways. Let go to drift: the ship slows down by
+  itself. A quick tap warps. **Keys:** Left and Right (or A and D) turn, Up or W flies,
+  Down, S, X or Shift warps, Space or P pauses.
+- **Firing:** the ship fires on its own, the way it points, about four shots a second
+  with at most four in flight. Shots wrap too, and fade after just under a second.
+- **Rocks:** a big rock breaks into two middle rocks, a middle rock into two small ones,
+  and a small rock into dust. Small rocks score 100, middle 50, big 20. Smaller pieces
+  fly faster. A crash still breaks (and scores) the rock it hits.
+- **Warp:** a tap, the warp button or a warp key jumps the ship to a random spot at
+  least 2.2 units clear of every rock and saucer, and stops it. Warp then takes four
+  seconds to charge; a bar at the top of the field shows it filling.
+- **Saucers:** now and then a saucer crosses the field, weaving up and down and
+  shooting. Big saucers score 200 and fire any which way; small ones (from wave 4, more
+  often later) score 1000 and aim at the ship, more accurately each wave. Saucer shots
+  break rocks too, but only the ship's shots score.
+- **Lives:** three hearts. A rock, a saucer or a saucer shot costs one. The ship comes
+  back in the middle 1.5 seconds later, once no rock is close (or after 4 more seconds
+  regardless), and blinks, safe, for 2.5 seconds. Every 10000 points brings an extra
+  life, up to five.
+- **Waves:** a wave starts with 3 big rocks plus one per wave (up to 9), always at least
+  5.5 units from the ship. Rocks get faster up to wave 11. Clearing a wave scores 100
+  times its number, and the next starts 2 seconds later.
+- **Kept:** best score, furthest wave and games played. A game is not saved part way
+  through. The pause button (or P or Space), opening a card or leaving the tab pauses.
+
+The rules are in `src/games/rocks/core/sim.ts`, in fixed steps of 1/120 of a second with
+a seeded random source, so the same seed and the same controls always give the same game
+and the tests can play whole waves.
+
 ## Development
 
 ```bash
@@ -1831,7 +1873,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D. There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
