@@ -412,4 +412,18 @@ export const HELP: Record<string, Help> = {
       'Keys: arrows or W, A, S and D to move, Space or Enter to gobble, P to pause.',
     ],
   },
+  rocks: {
+    goal: 'Rocks drift across a field with no edges. Steer your ship, blast every rock into smaller and smaller pieces, and keep clear of the saucers. Score as much as you can before you run out of lives.',
+    tips: [
+      'Press anywhere and drag: the ship turns to point the way you drag and flies that way, faster the further you drag. Let go to drift and slow down.',
+      'Your ship fires on its own, the way it points, four shots at a time.',
+      'Big rocks break into two middle rocks, and those into two small ones. Small rocks score 100, middle 50, big 20.',
+      'Anything that flies off one edge comes back on the other side, rocks and shots included.',
+      'Tap, or press the warp button, to jump to a clear spot. Warp needs four seconds to charge again.',
+      'Saucers fly across now and then and shoot. Big ones score 200 and fire anywhere; small ones (from wave 4) score 1000 and aim at you.',
+      'A crash or a saucer shot costs a heart. The ship comes back in the middle once it is clear, and blinks safely for a moment. Every 10000 points brings an extra life, up to five.',
+      'Clearing a wave scores 100 times its number. Each wave brings one more big rock, and rocks get faster.',
+      'Keys: Left and Right (or A and D) to turn, Up or W to fly, Down, S, X or Shift to warp, Space or P to pause.',
+    ],
+  },
 };
