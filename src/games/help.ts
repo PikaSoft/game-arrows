@@ -426,4 +426,18 @@ export const HELP: Record<string, Help> = {
       'Keys: Left and Right (or A and D) to turn, Up or W to fly, Down, S, X or Shift to warp, Space or P to pause.',
     ],
   },
+  hole: {
+    goal: 'You are a hole in the ground. Slide under things to swallow them and grow. Have the highest score when the two minutes run out.',
+    tips: [
+      'Press anywhere and drag: the hole goes the way you drag, faster the further you drag. Let go to stop.',
+      'Things drop in only if they fit. Start with cones, people, hydrants, lamps, bushes and benches; trees, cars, houses and towers come later.',
+      'Get well under big things. The tighter the fit, the closer to the middle of the hole they must be.',
+      'The ring round your hole fills as you score. When it is full you grow a size, up to size 10.',
+      'Bigger things are worth more: 1 for a cone, 8 for a car, 18 for a house, 100 for a tower.',
+      'You can swallow a rival whose size number is lower than yours, for 12 points times their size. A red name means they can swallow you.',
+      'If you are swallowed you keep your size and score, but lose three seconds. You then blink for three more, when nobody can swallow you and you cannot swallow rivals.',
+      'People, cars and vans come back after a while. Buildings and trees do not, so get to the big ones first.',
+      'Keys: arrows or W, A, S and D to move, Space or P to pause.',
+    ],
+  },
 };

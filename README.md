@@ -54,6 +54,7 @@ Real-time games pause while it is open.
 | Block Fall | Steer falling pieces of four blocks; full rows clear. Endless. |
 | Number Gobble | Gobble every number on the grid that fits the rule, and dodge the Prowlers. Endless. |
 | Rock Blaster | Steer a ship through drifting rocks and blast them into smaller pieces. Endless. |
+| Hungry Hole | Slide a hole round town, swallow everything that fits and outgrow five rivals in two minutes. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -1862,6 +1863,42 @@ The rules are in `src/games/rocks/core/sim.ts`, in fixed steps of 1/120 of a sec
 a seeded random source, so the same seed and the same controls always give the same game
 and the tests can play whole waves.
 
+## Hungry Hole
+
+You are a hole in the ground, sliding round a small town. Anything that fits drops in, and
+the more you swallow the bigger you get. Five rival holes are doing the same. The highest
+score after two minutes wins.
+
+### Rules
+
+- **Touch:** press anywhere and drag. A stick appears where your finger went down, and the
+  hole goes the way you drag, at full speed from 44 pixels. Let go to stop. **Keys:** arrows
+  or W, A, S and D move, Space or P pauses.
+- **Swallowing:** a thing drops in when the hole is at least as wide as it is and its middle
+  is far enough inside the rim: within the hole's radius less half the thing's own.
+- **Sizes:** there are ten, reached at 12, 32, 70, 130, 220, 350, 520, 740 and 1020 points.
+  The ring round your hole shows how close the next one is. The view pulls back as you
+  grow, and bigger holes move a little faster.
+- **Points:** cone or hydrant 1; person, lamp, bush or bench 2; tree 4; kiosk 7; car 8;
+  fountain 10; van 12; house 18; shop 30; flats 60; tower 100.
+- **Rivals:** a hole swallows any hole of a smaller size once its middle is well inside, for
+  12 points times that size. The size is shown beside each name, in red when that rival can
+  swallow you. A swallowed hole keeps its size and score but is gone for 3 seconds, then
+  blinks for 3 more on a crossing away from bigger holes. While it blinks it can't be
+  swallowed or swallow other holes.
+- **The town:** 5 x 5 blocks with roads between them, different every round. The tallest
+  buildings are near the middle. People, cars and vans come back 12 seconds after they are
+  swallowed; nothing else does.
+- **Kept:** best score, biggest size, wins and rounds played. A round is not saved part way
+  through. The pause button (or P or Space), opening a card or leaving the tab pauses.
+
+Rivals go for whatever pays best for the distance, with some guesswork, chase smaller holes
+that are close and run from bigger ones. They play by your rules but move at 66% to 90% of
+your speed for their size.
+
+The rules are in `src/games/hole/core/sim.ts`, in fixed steps of 1/60 of a second with a
+seeded random source, so the same seed and the same controls always give the same round.
+
 ## Development
 
 ```bash
@@ -1873,7 +1910,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D. There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -1901,6 +1938,7 @@ src/games/words/       Word Grid: word search in core/trie.ts, the word list in 
 src/games/stars/       Star Battle: stars and regions in core/layout.ts, search and reasoning in core/solver.ts
 src/games/fruit/       Fruit Drop: physics and rules in core/sim.ts (fixed steps), no levels
 src/games/raiders/     Star Raiders: rules in core/sim.ts (fixed steps), endless waves
+src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps), the town in core/town.ts
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 

@@ -123,3 +123,6 @@ export const gobbleLogo = `<svg viewBox="0 0 64 64" aria-hidden="true" fill="non
 
 /** Rock Blaster logo: a dart-shaped ship firing at two lumpy rocks. */
 export const rocksLogo = `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none"><g stroke="var(--line)" stroke-width="2.5" stroke-linejoin="round"><path d="M38 6l9 2 7 7 1 9-5 7-9 2-8-4-4-8 2-9z" fill="#8a6f5a"/><path d="M8 30l6-2 5 3 1 6-4 4-6 0-3-5z" fill="#a77a52"/><path d="M20 58l4-16 4 16-4-3z" fill="var(--accent)"/></g><g fill="var(--line)"><circle cx="28" cy="36" r="1.8"/><circle cx="32" cy="30" r="1.8"/></g></svg>`;
+
+/** Hungry Hole logo: a house, a tree and a car tipping into a dark hole. */
+export const holeLogo = `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none"><ellipse cx="32" cy="44" rx="26" ry="14" fill="#1a1420" stroke="var(--accent)" stroke-width="4"/><g stroke="var(--line)" stroke-width="2.5" stroke-linejoin="round"><g transform="rotate(-14 24 30)"><path d="M15 25h18v19H15z" fill="#e9cfa6"/><path d="M12 25l12-11 12 11z" fill="#b5533f"/><path d="M21 34h6v10h-6z" fill="var(--line)"/></g><g transform="rotate(16 45 32)"><path d="M45 30v14"/><circle cx="45" cy="24" r="8" fill="#6dab52"/></g></g><path d="M8 46c3 7 13 11 24 11s21-4 24-11c-5 4-14 6-24 6S13 50 8 46z" fill="#1a1420"/></svg>`;

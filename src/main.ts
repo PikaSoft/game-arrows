@@ -15,6 +15,7 @@ import { createGobble } from './games/gobble/ui';
 import { createHop } from './games/hop/ui';
 import { createRaiders } from './games/raiders/ui';
 import { createRocks } from './games/rocks/ui';
+import { createHole } from './games/hole/ui';
 import { createIce } from './games/ice/ui';
 import { createLanes } from './games/lanes/ui';
 import { createLights } from './games/lights/ui';
@@ -319,6 +320,7 @@ games.push(
   createFall(shell),
   createGobble(shell),
   createRocks(shell),
+  createHole(shell),
 );
 
 document.addEventListener('keydown', (e) => {
