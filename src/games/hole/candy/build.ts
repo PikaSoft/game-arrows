@@ -397,31 +397,31 @@ export interface World {
 
 export const WORLDS: World[] = [
   {
-    name: 'Candy Party', hint: 'Eat small sweets to grow', gravity: 28, friction: 0.5, bounce: 0.1, around: 'nothing',
+    name: 'Candy Party', hint: 'Eat small sweets to grow', gravity: 40, friction: 0.5, bounce: 0.1, around: 'nothing',
     structures: ['Fudge pyramid', 'Doughnut towers', 'Wafer stack'], plate: '#fff7ef', trim: '#fab8d1', cloth: '#ffc4dc', hole: '#e04d8f',
   },
   {
-    name: 'Domino Dash', hint: 'Pop the glowing sweet to start the dominoes', gravity: 28, friction: 0.4, bounce: 0.05, around: 'dominoes',
+    name: 'Domino Dash', hint: 'Pop the glowing sweet to start the dominoes', gravity: 40, friction: 0.4, bounce: 0.05, around: 'dominoes',
     structures: ['Wafer stack', 'Fudge pyramid', 'Gumdrop tower'], plate: '#fff3c9', trim: '#ffb03a', cloth: '#ff9f6b', hole: '#e8642c',
   },
   {
-    name: 'Jelly Jungle', hint: 'Everything bounces', gravity: 28, friction: 0.45, bounce: 0.72, around: 'nothing',
+    name: 'Jelly Jungle', hint: 'Everything bounces', gravity: 40, friction: 0.45, bounce: 0.72, around: 'nothing',
     structures: ['Jelly tower', 'Lollipop grove', 'Gumdrop tower'], plate: '#e6f9d2', trim: '#7ccf6a', cloth: '#54b98a', hole: '#1f9a62',
   },
   {
-    name: 'Frosty Parlour', hint: 'Slippery! One push goes a long way', gravity: 28, friction: 0.06, bounce: 0.15, around: 'nothing',
+    name: 'Frosty Parlour', hint: 'Slippery! One push goes a long way', gravity: 40, friction: 0.06, bounce: 0.15, around: 'nothing',
     structures: ['Candy cane pavilion', 'Doughnut towers', 'Peppermint temple'], plate: '#eefaff', trim: '#8fd6f5', cloth: '#7fb9ec', hole: '#2f7fd6',
   },
   {
-    name: 'Sugar City', hint: 'Bring down the skyline', gravity: 28, friction: 0.5, bounce: 0.08, around: 'nothing',
+    name: 'Sugar City', hint: 'Bring down the skyline', gravity: 40, friction: 0.5, bounce: 0.08, around: 'nothing',
     structures: ['Sweet skyscraper', 'Gumball rack', 'Gingerbread house'], plate: '#e9e4f5', trim: '#ffd650', cloth: '#6e6aa8', hole: '#4c3fb0',
   },
   {
-    name: 'Moon Cake', hint: 'Low gravity: watch it float', gravity: 11, friction: 0.4, bounce: 0.35, around: 'nothing',
+    name: 'Moon Cake', hint: 'Low gravity: watch it float', gravity: 16, friction: 0.4, bounce: 0.35, around: 'nothing',
     structures: ['Birthday cake', 'Lollipop grove', 'Jelly tower'], plate: '#d9d3f7', trim: '#a981f0', cloth: '#322a5e', hole: '#7b3fd0',
   },
   {
-    name: 'Castle Siege', hint: 'Break through the walls', gravity: 28, friction: 0.5, bounce: 0.05, around: 'walls',
+    name: 'Castle Siege', hint: 'Break through the walls', gravity: 40, friction: 0.5, bounce: 0.05, around: 'walls',
     structures: ['Sugar castle', 'Gumdrop tower', 'Peppermint temple'], plate: '#fdeadb', trim: '#e0705f', cloth: '#b5495b', hole: '#a32246',
   },
 ];

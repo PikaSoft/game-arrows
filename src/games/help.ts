@@ -438,7 +438,7 @@ export const HELP: Record<string, Help> = {
       'If you are swallowed you keep your size and score, but lose three seconds. You then blink for three more, when nobody can swallow you and you cannot swallow rivals.',
       'People, cars and vans come back after a while. Buildings and trees do not, so get to the big ones first.',
       'Candy: start with small sweets. The ring round the hole fills as you eat, and when it is full you grow a size. Candy that has just become small enough lights up.',
-      'Candy: slide under the foot of a structure and whatever stood on it comes down. Take out pillars and corners for the biggest falls, and let big pieces knock over their neighbours.',
+      'Candy: a structure stands while its weight is over its foot. Eat the foot from one side and the whole thing tips over towards you, on to whatever is in the way.',
       'Candy: glowing treats have powers. The burst blows everything near it away, and the arrow makes you a giant for a while.',
       'Candy: there are seven worlds, some bouncy, slippery or with low gravity. At 90% eaten the hole swells up and takes the rest, plate and all.',
       'Candy: your plate is saved, and you start it from the beginning when you come back. The restart button builds it again.',

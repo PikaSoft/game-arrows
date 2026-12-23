@@ -5,8 +5,8 @@ import { CandyProgress, loadCandy, resetCandy, saveCandy } from '../game/storage
 import { CandyRenderer, INTRO } from './renderer';
 import { CandyEvents, CandySim, STEP_HZ, State } from './sim';
 
-/** Most steps run in one frame, so a slow frame cannot snowball. */
-const MAX_STEPS = 4;
+/** Most steps run in one frame: enough to keep real time down to ten frames a second. */
+const MAX_STEPS = 6;
 /** Seconds between clearing a plate and the next one. */
 const NEXT_AFTER = 1.4;
 /** Pops closer together than this climb the scale. */

@@ -316,6 +316,9 @@ export class CandyRenderer {
   private cssW = 0;
   private cssH = 0;
   private dpr = 1;
+  /** Most pixels per point, and the average time between frames. */
+  private sharpest = 2;
+  private pace = 1 / 60;
   private span = 14;
   private camX = 0;
   private camY = 0;
@@ -389,13 +392,24 @@ export class CandyRenderer {
 
   resize(): void {
     const r = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.sharpest);
     this.cssW = r.width;
     this.cssH = r.height;
     for (const c of [this.canvas, this.top]) {
       c.width = Math.max(1, Math.round(r.width * this.dpr));
       c.height = Math.max(1, Math.round(r.height * this.dpr));
     }
+  }
+
+  /** On a device that can't keep up, draw fewer pixels: smooth matters more than sharp. */
+  private keepUp(dt: number): void {
+    // Building the plate and coming back to the tab say nothing about speed.
+    if (this.age < INTRO || dt >= 0.1) return;
+    this.pace += (dt - this.pace) * 0.03;
+    if (this.pace < 1 / 45 || this.dpr <= 1) return;
+    this.sharpest = Math.max(1, this.dpr - 0.35);
+    this.pace = 1 / 60;
+    this.resize();
   }
 
   setSim(s: CandySim | null): void {
@@ -486,6 +500,7 @@ export class CandyRenderer {
     const s = this.sim;
     if (!s || !this.cssW) return;
     this.age += dt;
+    this.keepUp(dt);
     this.drawScene(s, dt);
     this.drawFlat(dt);
   }

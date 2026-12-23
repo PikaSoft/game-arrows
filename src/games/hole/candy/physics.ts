@@ -18,10 +18,10 @@ const SLOP = 0.008;
 /** Fastest that overlapping things are pushed apart. */
 const MAX_PUSH = 5;
 /** Fastest fall on to the plate, and down the hole, where there is nothing to land on. */
-const MAX_FALL = 22;
+const MAX_FALL = 30;
 const MAX_DROP = 45;
 const MAX_RISE = 10;
-const MAX_SLIDE = 16;
+const MAX_SLIDE = 20;
 const MAX_SPIN = 14;
 
 export interface Solid {
@@ -489,7 +489,7 @@ const N = 30;
 const A = 0, B = 1, NX = 2, RA = 5, RB = 8, SEP = 11, MN = 12, T1 = 13, T2 = 16, M1 = 19, M2 = 20, JN = 21, J1 = 22, J2 = 23, FRIC = 24, REST = 25, VN = 26, MOST = 27;
 
 export class Solver {
-  gravity = 28;
+  gravity = 40;
   /** Contacts this step and last, and where each pair's run of contacts starts. */
   private c = new Float64Array(N * 4096);
   private old = new Float64Array(N * 4096);
