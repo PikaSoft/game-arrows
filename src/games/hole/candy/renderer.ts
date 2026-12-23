@@ -277,7 +277,7 @@ function program(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgr
 const matrix = (rows: number[][]): Float32Array => new Float32Array([0, 1, 2, 3].flatMap((c) => rows.map((r) => r[c])));
 const row = (dir: V3, at: V3, k: number, add = 0): number[] => [dir[0] * k, dir[1] * k, dir[2] * k, -(dir[0] * at[0] + dir[1] * at[1] + dir[2] * at[2]) * k + add];
 
-const POWER_COLORS: Record<Power, string> = { boom: '#ff5a6e', magnet: '#5cb6fa', giant: '#ffd650' };
+const POWER_COLORS: Record<Power, string> = { boom: '#ff5a6e', giant: '#ffd650' };
 
 interface Crumb {
   x: number;
@@ -723,13 +723,7 @@ export class CandyRenderer {
       ctx.stroke();
       ctx.lineCap = ctx.lineJoin = 'round';
       ctx.beginPath();
-      if (b.power === 'magnet') {
-        ctx.arc(x, y - 1, 5, Math.PI, 0);
-        ctx.moveTo(x - 5, y - 1);
-        ctx.lineTo(x - 5, y + 6);
-        ctx.moveTo(x + 5, y - 1);
-        ctx.lineTo(x + 5, y + 6);
-      } else if (b.power === 'giant') {
+      if (b.power === 'giant') {
         ctx.moveTo(x, y + 6);
         ctx.lineTo(x, y - 6);
         ctx.moveTo(x - 5, y - 1);

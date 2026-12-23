@@ -177,8 +177,8 @@ describe('growing', () => {
     expect(s.bodies[0].state).toBe(State.Gone);
   });
 
-  test('treats blow things away, pull them in and widen the hole', () => {
-    const treat = (power: 'boom' | 'magnet' | 'giant') => {
+  test('treats blow things away and widen the hole', () => {
+    const treat = (power: 'boom' | 'giant') => {
       const s = new CandySim(1, plateOf([{ ...cube(0, 0, 0.5, 0.5), shape: 'ball', power }, cube(2.5, 0, 0.4)]));
       s.x = s.y = 0;
       const start = s.r;
@@ -190,9 +190,6 @@ describe('growing', () => {
     expect(treat('boom').b.x).toBeGreaterThan(3);
     const g = treat('giant');
     expect(g.s.r).toBeGreaterThan(g.start * 1.5);
-    const m = treat('magnet');
-    expect(m.s.magnet).toBeGreaterThan(5);
-    expect(m.b.x).toBe(2.5);
   });
 });
 

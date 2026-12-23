@@ -1917,8 +1917,8 @@ down, piece by piece, into the hole. There is no clock, no rivals and no way to 
   longer holds up its middle, or something hits it hard enough, it comes loose with all that
   stands on it. Loose pieces are solid: they stack, slide, roll, topple and knock each other
   over, on the plate and inside the hole.
-- **Treats:** glowing sweets have a power. The burst throws everything near it outwards, the
-  magnet draws in sweets for 8 seconds, and the arrow makes the hole 1.6 times as wide for 8.
+- **Treats:** glowing sweets have a power. The burst throws everything near it outwards, and
+  the arrow makes the hole 1.6 times as wide for 8 seconds.
 - **Finishing:** at 90% eaten the hole swells until it has taken the rest and the plate too.
   The next plate opens from there, without a stop.
 - **Worlds:** each plate belongs to one of seven, in turn, with its own colours, structures

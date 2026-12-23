@@ -19,7 +19,7 @@ export const enum Look {
 }
 
 /** What a glowing treat does when it is eaten. */
-export type Power = 'boom' | 'magnet' | 'giant';
+export type Power = 'boom' | 'giant';
 
 export interface Piece {
   shape: Shape;
@@ -508,7 +508,7 @@ export function buildPlate(stage: number): Plate {
   }
 
   const treat = (power: Power, x: number, y: number) => {
-    const color = power === 'boom' ? RED : power === 'magnet' ? SKY : YELLOW;
+    const color = power === 'boom' ? RED : YELLOW;
     pieces.push({ shape: 'ball', x, y, z: 0.5, hx: 0.5, hy: 0.5, hz: 0.5, yaw: 0, look: Look.Special, color, power });
     spots.push({ x, y, r: 0.6 });
   };
@@ -544,7 +544,7 @@ export function buildPlate(stage: number): Plate {
       return;
     }
   };
-  const powers = rng.shuffle<Power>(['boom', 'giant', 'magnet']).slice(0, stage < 2 ? 1 : stage < 5 ? 2 : 3);
+  const powers = rng.shuffle<Power>(['boom', 'giant']).slice(0, stage < 2 ? 1 : 2);
   for (const power of powers) scatter(0.6, (x, y) => treat(power, x, y));
   for (let i = 0; i < loose && pieces.length < MAX_PIECES; i++) {
     const h = (0.3 + rng.next() * 0.15) * (i % 3 === 2 ? 1 + rng.next() * (big - 1) : 1);

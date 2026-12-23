@@ -24,10 +24,8 @@ const FIRST_GOAL = 1.8;
 /** Loose pieces this close to the rim are drawn in. */
 const PULL_REACH = 0.8;
 const PULL = 6;
-const MAGNET_REACH = 7;
-const MAGNET_PULL = 30;
-/** Seconds that a treat's power lasts. */
-export const POWER_TIME = 8;
+/** Seconds that the hole stays a giant. */
+export const GIANT_TIME = 8;
 /** Once this much is eaten, the hole swells up and takes the rest, plate and all. */
 export const FINISH_AT = 0.9;
 /** Longest that takes, in seconds. */
@@ -126,8 +124,7 @@ export class CandySim {
   eatenCount = 0;
   finishing = false;
   over = false;
-  /** Seconds left of each lasting power. */
-  magnet = 0;
+  /** Seconds left as a giant. */
   giant = 0;
   /** What must be eaten to get past each size. */
   readonly goals: number[] = [];
@@ -274,7 +271,6 @@ export class CandySim {
         if (b.z < b.reach + 0.1 && this.fits(b) && (b.x - this.x) ** 2 + (b.y - this.y) ** 2 < (this.r + b.reach * 0.8) ** 2) this.loosen(b);
       }
     }
-    if (this.magnet > 0) for (const b of this.bodies) if (b.state === State.Resting && this.fits(b) && Math.hypot(b.x - this.x, b.y - this.y) < this.r + MAGNET_REACH) this.loosen(b);
 
     const { solver } = this;
     solver.begin(this.vx, this.vy);
@@ -331,7 +327,6 @@ export class CandySim {
       this.size++;
       this.events.grew = true;
     }
-    this.magnet = Math.max(0, this.magnet - DT);
     this.giant = Math.max(0, this.giant - DT);
     if (this.finishing) {
       // The grand finale: faster and faster, until the plate is all hole.
@@ -353,8 +348,7 @@ export class CandySim {
     this.events.eaten.push(b);
     if (!b.power) return;
     this.events.powers.push(b.power);
-    if (b.power === 'magnet') this.magnet = POWER_TIME;
-    else if (b.power === 'giant') this.giant = POWER_TIME;
+    if (b.power === 'giant') this.giant = GIANT_TIME;
     else this.blast(this.x, this.y, this.r + 5);
   }
 
@@ -375,15 +369,14 @@ export class CandySim {
     }
   }
 
-  /** The hole draws in loose pieces near its rim. With a magnet it reaches much further. */
+  /** The hole draws in loose pieces near its rim. */
   private pull(b: Body): void {
     if (b.state !== State.Loose || !this.fits(b)) return;
     const dx = this.x - b.x;
     const dy = this.y - b.y;
     const d = Math.hypot(dx, dy) || 1e-6;
-    const strong = this.magnet > 0 && d < this.r + MAGNET_REACH;
-    if (!strong && (d > this.r + PULL_REACH || b.z > b.reach + 1)) return;
-    const a = (strong ? MAGNET_PULL : PULL) * DT;
+    if (d > this.r + PULL_REACH || b.z > b.reach + 1) return;
+    const a = PULL * DT;
     b.vx += (dx / d) * a;
     b.vy += (dy / d) * a;
   }
