@@ -219,10 +219,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hop-time i.low { background: var(--danger, #c9473d); }
 .hop-lives { color: var(--heart, #e0475b); letter-spacing: 1px; }
 
-/* Hungry Hole: the clock in the HUD, and the table at the end of a round. */
+/* Hungry Hole: the clock in the HUD, candy mode, and the table at the end of a round. */
 #hh-overlay { place-items: end center; padding-bottom: 32px; }
 .hole-clock { font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; min-width: 52px; }
 .hole-clock.low { color: var(--danger); }
+/* Candy mode's hints sit low, clear of the hole and the structures. */
+#hh-c-overlay { align-items: end; padding-bottom: 9%; }
 .hole-table { list-style: none; margin: 12px 0; padding: 0; text-align: left; font-variant-numeric: tabular-nums; }
 .hole-table li { display: grid; grid-template-columns: 16px 14px 1fr auto 52px; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; }
 .hole-table li.me { background: color-mix(in srgb, var(--accent) 25%, transparent); }

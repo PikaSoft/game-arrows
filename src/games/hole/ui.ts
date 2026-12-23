@@ -1,29 +1,17 @@
 import { holeLogo, icons, pauseIcon } from '../../shared/icons';
 import { GameModule, Shell } from '../types';
+import { createCandy } from './candy/ui';
+import { holeControls } from './controls';
 import { Events, HOLES, HoleSim, MAX_SIZE, NAMES, STEP_HZ } from './core/sim';
 import { HoleProgress, loadHole, recordHoleGame, resetHole } from './game/storage';
 import { HOLE_COLORS, HoleRenderer } from './render/renderer';
 
-/** The stick does nothing inside this many pixels, and gives full speed at STICK_REACH. */
-const STICK_DEAD = 6;
-const STICK_REACH = 44;
 /** Most steps run in one frame, so a slow frame cannot snowball. */
 const MAX_STEPS = 8;
 /** The clock turns red and ticks for this many seconds at the end. */
 const LAST_SECONDS = 10;
 
 type Phase = 'ready' | 'playing' | 'paused' | 'over';
-
-const KEYS: Record<string, [number, number]> = {
-  arrowleft: [-1, 0],
-  a: [-1, 0],
-  arrowright: [1, 0],
-  d: [1, 0],
-  arrowup: [0, -1],
-  w: [0, -1],
-  arrowdown: [0, 1],
-  s: [0, 1],
-};
 
 const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 const clock = (t: number) => {
@@ -45,8 +33,9 @@ export function createHole(shell: Shell): GameModule {
   <section class="screen home" id="hh-home">
     <div class="logo">${holeLogo}</div>
     <h1>Hungry Hole</h1>
-    <p>You are a hole in the ground. Swallow the town, from traffic cones to towers, and grow bigger than your rivals before time runs out.</p>
-    <button class="btn" id="hh-play">Play</button>
+    <p>You are a hole in the ground. Swallow the town, from traffic cones to towers, and grow bigger than your rivals before time runs out. Or take your time with a table of candy.</p>
+    <button class="btn" id="hh-play">Town</button>
+    <button class="btn" id="hh-play-candy">Candy</button>
     <button class="btn secondary" data-help>How to play</button>
     <button class="btn secondary" id="hh-settings-home">Settings</button>
     <button class="btn secondary" id="hh-hub">All puzzles</button>
@@ -79,19 +68,31 @@ export function createHole(shell: Shell): GameModule {
     renderer.theme = t;
   });
 
+  const candy = createCandy(shell, root, () => show('home'));
+
   // ---------- Screens ----------
   function show(id: 'home' | 'game') {
     shell.show(`hh-${id}`);
     if (id === 'home') {
       pause();
+      candy.leave();
       const p = progress;
-      $('#hh-play').textContent = p.games ? 'Play again' : 'Play';
-      $('#hh-total').textContent = p.games
-        ? `Best score: ${p.bestScore} · Biggest size: ${p.bestSize} · Won ${p.wins} of ${p.games}`
-        : '';
+      const c = candy.progress;
+      $('#hh-play-candy').textContent = c.stage > 1 ? `Candy · plate ${c.stage}` : 'Candy';
+      $('#hh-total').innerHTML = [
+        p.games ? `Town: best ${p.bestScore} · biggest size ${p.bestSize} · won ${p.wins} of ${p.games}` : '',
+        c.eaten ? `Candy: ${c.eaten.toLocaleString('en-CA')} pieces eaten` : '',
+      ]
+        .filter(Boolean)
+        .join('<br>');
     } else requestAnimationFrame(() => renderer.resize());
   }
   $('#hh-play').addEventListener('click', begin);
+  $('#hh-play-candy').addEventListener('click', () => {
+    stop();
+    sim = null;
+    candy.begin();
+  });
   $('#hh-back').addEventListener('click', () => {
     closeModal();
     show('home');
@@ -134,8 +135,7 @@ export function createHole(shell: Shell): GameModule {
     phase = 'ready';
     acc = 0;
     last = performance.now();
-    dropStick();
-    keysHeld.clear();
+    controls.drop();
     show('game');
     setOverlay('Drag to move. Swallow anything that fits.');
     updateHud();
@@ -191,8 +191,7 @@ export function createHole(shell: Shell): GameModule {
   function pause() {
     if (phase !== 'playing') return;
     phase = 'paused';
-    dropStick();
-    keysHeld.clear();
+    controls.drop();
     setOverlay('Paused. Tap to carry on');
     updateHud();
   }
@@ -231,32 +230,13 @@ export function createHole(shell: Shell): GameModule {
     if (ev.swallowed.length || ev.holes.length) updateHud();
     if (ev.over) {
       phase = 'over';
-      dropStick();
+      controls.drop();
       setOverlay('Time!');
       const prev = progress.bestScore;
       const best = recordHoleGame(progress, me.score, me.size, s.place);
       updateHud();
       setTimeout(() => showOver(s, best, prev), 900);
     }
-  }
-
-  function steer(s: HoleSim) {
-    // Keys win while any are held; otherwise the touch stick steers.
-    let dx = 0;
-    let dy = 0;
-    for (const k of keysHeld) {
-      dx += KEYS[k][0];
-      dy += KEYS[k][1];
-    }
-    if (!keysHeld.size && press) {
-      const len = Math.hypot(press.dx, press.dy);
-      if (len > STICK_DEAD) {
-        const push = Math.min(1, (len - STICK_DEAD) / (STICK_REACH - STICK_DEAD)) / len;
-        dx = press.dx * push;
-        dy = press.dy * push;
-      }
-    }
-    s.setMove(dx, dy);
   }
 
   function loop(now: number) {
@@ -268,7 +248,7 @@ export function createHole(shell: Shell): GameModule {
     if (phase === 'playing') {
       if (modalOpen() || document.visibilityState !== 'visible') pause();
       else {
-        steer(s);
+        s.setMove(...controls.read());
         acc += dt;
         const stepMs = 1000 / STEP_HZ;
         let n = 0;
@@ -284,61 +264,17 @@ export function createHole(shell: Shell): GameModule {
   }
 
   // ---------- Input ----------
-  // Press anywhere and drag: a stick appears where the finger went down, and the hole moves
-  // the way you drag. A press starts the round or carries on after a pause.
   const stage = $('#hh-stage');
-  let press: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
-
-  function dropStick() {
-    press = null;
-    renderer.stick = null;
-  }
-
-  stage.addEventListener('pointerdown', (e) => {
-    if (!sim || phase === 'over' || modalOpen() || press) return;
-    go();
-    const r = canvas.getBoundingClientRect();
-    press = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, dx: 0, dy: 0 };
-    try {
-      stage.setPointerCapture(e.pointerId);
-    } catch {
-      /* synthetic events */
-    }
-  });
-  stage.addEventListener('pointermove', (e) => {
-    if (!press || press.id !== e.pointerId) return;
-    const r = canvas.getBoundingClientRect();
-    press.dx = e.clientX - r.left - press.x;
-    press.dy = e.clientY - r.top - press.y;
-    renderer.stick = { x: press.x, y: press.y, dx: press.dx, dy: press.dy, reach: STICK_REACH };
-  });
-  const endPress = (e: PointerEvent) => {
-    if (press?.id === e.pointerId) dropStick();
-  };
-  stage.addEventListener('pointerup', endPress);
-  stage.addEventListener('pointercancel', endPress);
-
-  const keysHeld = new Set<string>();
-  document.addEventListener('keydown', (e) => {
-    if (!sim || !$('#hh-game').classList.contains('active') || modalOpen()) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const k = e.key.toLowerCase();
-    if (k in KEYS) {
-      e.preventDefault();
-      if (phase === 'paused' && e.repeat) return;
-      keysHeld.add(k);
-      go();
-    } else if (k === ' ' || k === 'enter') {
-      e.preventDefault();
-      if (e.repeat) return;
-      if (phase === 'playing') pause();
-      else go();
-    } else if (k === 'p') pause();
-  });
-  document.addEventListener('keyup', (e) => keysHeld.delete(e.key.toLowerCase()));
-  window.addEventListener('blur', () => keysHeld.clear());
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') pause();
+  const controls = holeControls({
+    stage,
+    ready: () => !!sim && phase !== 'over' && $('#hh-game').classList.contains('active') && !modalOpen(),
+    playing: () => phase === 'playing',
+    paused: () => phase === 'paused',
+    go,
+    pause,
+    showStick: (st) => {
+      renderer.stick = st;
+    },
   });
 
   function showOver(s: HoleSim, best: boolean, prev: number) {
@@ -391,19 +327,27 @@ export function createHole(shell: Shell): GameModule {
   return {
     id: 'hole',
     name: 'Hungry Hole',
-    tagline: 'Slide a hole round town, swallow everything that fits and outgrow your rivals.',
+    tagline: 'Slide a hole round town, swallow everything that fits and outgrow your rivals. Or topple towers of candy, with no clock.',
     icon: holeLogo,
-    summary: () => ({ status: progress.games ? `Best ${progress.bestScore}` : 'Start playing', stars: 0 }),
+    summary: () => {
+      const parts = [];
+      if (progress.games) parts.push(`Best ${progress.bestScore}`);
+      if (candy.progress.stage > 1) parts.push(`Candy plate ${candy.progress.stage}`);
+      return { status: parts.join(' · ') || 'Start playing', stars: 0 };
+    },
     enter: () => show('home'),
     leave: () => {
+      candy.leave();
       stop();
       sim = null;
       phase = 'ready';
-      dropStick();
-      keysHeld.clear();
+      controls.drop();
       renderer.setSim(null);
     },
-    resetProgress: () => resetHole(progress),
+    resetProgress: () => {
+      resetHole(progress);
+      candy.reset();
+    },
     modalLocked: () => false,
   };
 }
