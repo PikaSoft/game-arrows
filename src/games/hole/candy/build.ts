@@ -1,0 +1,391 @@
+import { Rng } from '../../../shared/rng';
+
+/**
+ * Candy structures. Units are set by the hole, which starts every plate with radius 1.
+ * x is right, y is towards the player and z is up; the plate's top is z = 0.
+ */
+export type Shape = 'box' | 'can' | 'ball' | 'gum' | 'ring';
+
+export const enum Look {
+  Gloss,
+  Sugar,
+  Stripe,
+  Wafer,
+  Sprinkle,
+  Layers,
+}
+
+export interface Piece {
+  shape: Shape;
+  /** Middle of the piece, half its size each way, and its turn about z. */
+  x: number;
+  y: number;
+  z: number;
+  hx: number;
+  hy: number;
+  hz: number;
+  yaw: number;
+  look: Look;
+  color: string;
+}
+
+export interface Plate {
+  pieces: Piece[];
+  /** Radius of the plate, and the top of the tallest structure. */
+  radius: number;
+  height: number;
+  /** What the biggest structure is called. */
+  name: string;
+}
+
+/** Most pieces on one plate, so phones keep up. */
+export const MAX_PIECES = 640;
+/** Structures stop growing upwards here. */
+export const MAX_HEIGHT = 13;
+
+const PINK = '#ff7ab5';
+const RED = '#f2485f';
+const ORANGE = '#ff9d42';
+const YELLOW = '#ffd650';
+const MINT = '#62dcb0';
+const SKY = '#5cb6fa';
+const VIOLET = '#a981f0';
+const CREAM = '#fff1df';
+const CHOC = '#80502f';
+const BISCUIT = '#dca05c';
+const SWEETS = [PINK, RED, ORANGE, YELLOW, MINT, SKY, VIOLET];
+/** Half the size of a plain cube of candy. */
+const C = 0.4;
+
+type Kit = {
+  rng: Rng;
+  /** Three colours for this structure. */
+  hues: string[];
+  add: (shape: Shape, x: number, y: number, z: number, h: [number, number, number], look: Look, color: string, yaw?: number) => void;
+};
+
+/** A ring of blocks, laid like bricks. */
+function ring(k: Kit, x: number, y: number, r: number, z: number, layer: number, color: string, look: Look, hz = C): number {
+  const n = Math.max(6, Math.round((2 * Math.PI * r) / 1.05));
+  const hx = (r - C) * Math.tan(Math.PI / n) + 0.02;
+  for (let i = 0; i < n; i++) {
+    const a = ((i + (layer % 2) / 2) / n) * Math.PI * 2;
+    k.add('box', x + Math.cos(a) * r, y + Math.sin(a) * r, z + hz, [Math.max(0.2, hx), C, hz], look, color, a + Math.PI / 2);
+  }
+  return n;
+}
+
+function topper(k: Kit, x: number, y: number, z: number, r = 0.45): void {
+  if (k.rng.next() < 0.5) k.add('ball', x, y, z + r, [r, r, r], Look.Gloss, k.hues[2]);
+  else k.add('gum', x, y, z + r, [r, r, r], Look.Sugar, k.hues[2]);
+}
+
+/** A round tower, with a stepped dome or battlements on top. Returns its height. */
+function roundTower(k: Kit, x: number, y: number, r: number, layers: number, dome: boolean): number {
+  let z = 0;
+  for (let l = 0; l < layers; l++, z += 2 * C) ring(k, x, y, r, z, l, l % 3 === 2 ? CREAM : k.hues[0], l % 3 === 2 ? Look.Gloss : Look.Sugar);
+  if (dome) {
+    // Every course leans in by less than half a block, so each block still stands on the last.
+    let q = r - 0.3;
+    for (let l = layers; q > 0.8; l++, q -= 0.32, z += 2 * C) ring(k, x, y, q, z, l, k.hues[1], Look.Gloss);
+    k.add('can', x, y, z + 0.2, [q + 0.6, q + 0.6, 0.2], Look.Sprinkle, CREAM);
+    topper(k, x, y, z + 0.4);
+    return z + 1.3;
+  }
+  const n = Math.max(3, Math.round(r * 2.2));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    k.add('gum', x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.36, [0.36, 0.36, 0.36], Look.Sugar, k.hues[1]);
+  }
+  return z + 0.8;
+}
+
+/** One course of a rectangle of blocks, w by d between the middles of its walls. */
+function course(k: Kit, x: number, y: number, w: number, d: number, z: number, layer: number, look: Look, color: string, door: 'none' | 'open' | 'lintel' = 'none'): void {
+  // Alternate which walls run through the corners, as bricklayers do.
+  const thru = layer % 2 === 0;
+  const wall = (len: number, at: (t: number) => [number, number], yaw: number, front: boolean) => {
+    const n = Math.max(1, Math.round(len / 1.05));
+    const h = len / n / 2;
+    let lintel = 0;
+    for (let i = 0; i < n; i++) {
+      const t = -len / 2 + h * (2 * i + 1);
+      if (front && door === 'open' && Math.abs(t) < 0.7) continue;
+      if (front && door === 'lintel' && Math.abs(t) < 0.7 + 2 * h) {
+        lintel = Math.max(lintel, Math.abs(t) + h);
+        continue;
+      }
+      const [px, py] = at(t);
+      k.add('box', px, py, z + C, [h, C, C], look, color, yaw);
+    }
+    if (lintel) k.add('box', ...at(0), z + C, [lintel, C, C], look, CHOC, yaw);
+  };
+  const lw = w + (thru ? 2 * C : -2 * C);
+  const ld = d + (thru ? -2 * C : 2 * C);
+  for (const s of [-1, 1]) {
+    if (lw > 0.3) wall(lw, (t) => [x + t, y + (s * d) / 2], 0, s === 1);
+    if (ld > 0.3) wall(ld, (t) => [x + (s * w) / 2, y + t], Math.PI / 2, false);
+  }
+}
+
+type Maker = (k: Kit, s: number) => void;
+
+/** Structures grow with s = 1, 2, 3... Each comes in from the plate given by `from`. */
+export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
+  {
+    name: 'Fudge pyramid',
+    from: 1,
+    make: (k, s) => {
+      const n = Math.min(2 + s, 9);
+      for (let l = 0; l < n; l++) {
+        const m = n - l;
+        for (let i = 0; i < m * m; i++) {
+          const x = (i % m) - (m - 1) / 2;
+          const y = Math.floor(i / m) - (m - 1) / 2;
+          k.add('box', x * 0.84, y * 0.84, (2 * l + 1) * C, [C, C, C], l % 2 ? Look.Sugar : Look.Layers, k.hues[l % 3]);
+        }
+      }
+      topper(k, 0, 0, n * 2 * C);
+    },
+  },
+  {
+    name: 'Wafer stack',
+    from: 1,
+    make: (k, s) => {
+      const n = Math.min(5 + s * 3, 20);
+      for (let l = 0; l < n; l++) {
+        for (const o of [-1, 0, 1]) {
+          const turn = l % 2 === 1;
+          k.add('box', turn ? o * 0.61 : 0, turn ? 0 : o * 0.61, 0.25 + l * 0.5, [0.9, 0.29, 0.25], Look.Wafer, [BISCUIT, k.hues[0], CHOC][l % 3], turn ? Math.PI / 2 : 0);
+        }
+      }
+      topper(k, 0, 0, n * 0.5);
+    },
+  },
+  {
+    name: 'Doughnut towers',
+    from: 1,
+    make: (k, s) => {
+      const towers = Math.min(1 + Math.floor(s / 2), 7);
+      const n = Math.min(4 + s, 16);
+      for (let t = 0; t < towers; t++) {
+        const a = (t / Math.max(1, towers - 1)) * Math.PI * 2;
+        const [x, y] = t ? [Math.cos(a) * 2.2, Math.sin(a) * 2.2] : [0, 0];
+        const m = t ? Math.max(3, n - 2 - (t % 3)) : n;
+        for (let l = 0; l < m; l++) k.add('ring', x, y, 0.3 + l * 0.6, [0.82, 0.82, 0.3], Look.Sprinkle, [k.hues[0], CHOC, k.hues[1], CREAM][(l + t) % 4]);
+        k.add('ball', x, y, m * 0.6 + 0.5, [0.5, 0.5, 0.5], Look.Gloss, k.hues[2]);
+      }
+    },
+  },
+  {
+    name: 'Gumdrop tower',
+    from: 2,
+    make: (k, s) => {
+      roundTower(k, 0, 0, Math.min(1.2 + s * 0.3, 4), Math.min(3 + s, 9), s % 2 === 0);
+    },
+  },
+  {
+    name: 'Candy cane pavilion',
+    from: 3,
+    make: (k, s) => {
+      // Pillars on a grid, beams along the rows, planks across the beams, and up again.
+      let g = Math.min(2 + Math.floor(s / 3), 4);
+      const floors = Math.min(1 + Math.floor((s + 1) / 2), 5);
+      const gap = 2.2;
+      let z = 0;
+      for (let f = 0; f < floors; f++) {
+        const at = (i: number) => (i - (g - 1) / 2) * gap;
+        for (let i = 0; i < g * g; i++) k.add('can', at(i % g), at(Math.floor(i / g)), z + 0.75, [0.34, 0.34, 0.75], Look.Stripe, f % 2 ? k.hues[0] : RED);
+        z += 1.5;
+        for (let row = 0; row < g; row++) for (let i = 0; i < g - 1; i++) k.add('box', at(i) + gap / 2, at(row), z + 0.2, [gap / 2, 0.36, 0.2], Look.Gloss, CHOC);
+        z += 0.4;
+        for (let row = 0; row < g - 1; row++) {
+          const n = (g - 1) * 3;
+          const w = ((g - 1) * gap + 0.7) / n;
+          for (let i = 0; i < n; i++) k.add('box', at(0) - 0.35 + w * (i + 0.5), at(row) + gap / 2, z + 0.15, [w / 2, gap / 2, 0.15], Look.Wafer, i % 2 ? k.hues[1] : BISCUIT);
+        }
+        z += 0.3;
+        // Tall ones step in a bay part way up; the smaller grid must land on the planks.
+        if (g > 2 && f % 2 === 1) g -= 1;
+      }
+      for (let i = 0; i < g - 1; i++) topper(k, (i - (g - 2) / 2) * gap, 0, z);
+    },
+  },
+  {
+    name: 'Gingerbread house',
+    from: 4,
+    make: (k, s) => {
+      const w = Math.min(2.6 + s * 0.7, 7);
+      const d = Math.min(2.6 + s * 0.5, 6);
+      const tall = Math.min(3 + Math.floor(s / 2), 6);
+      let z = 0;
+      let l = 0;
+      for (; l < tall; l++, z += 2 * C) course(k, 0, 0, w, d, z, l, Look.Sprinkle, l % 3 === 2 ? CREAM : BISCUIT, l < 2 ? 'open' : l === 2 ? 'lintel' : 'none');
+      // A stepped roof: each course sits a little further in than the one below.
+      let [a, b] = [w - 0.5, d - 0.5];
+      for (; Math.min(a, b) > 1; l++, a -= 0.6, b -= 0.6, z += 2 * C) course(k, 0, 0, a, b, z, l, Look.Gloss, k.hues[l % 2]);
+      // The ridge spans what is left of the opening.
+      const n = Math.max(1, Math.round(a / 0.8));
+      const step = (a + 0.6) / n;
+      for (let i = 0; i < n; i++) k.add('box', -a / 2 - 0.3 + step * (i + 0.5), 0, z + 0.2, [step / 2, b / 2 + 0.4, 0.2], Look.Wafer, CHOC);
+      topper(k, 0, 0, z + 0.4);
+    },
+  },
+  {
+    name: 'Birthday cake',
+    from: 5,
+    make: (k, s) => {
+      const tiers = Math.min(2 + Math.floor(s / 3), 4);
+      let r = Math.min(1.4 + tiers * 0.7 + s * 0.12, 5);
+      let z = 0;
+      for (let t = 0; t < tiers; t++, r -= 1.1) {
+        for (let l = 0; l < 2; l++, z += 2 * C) {
+          const m = Math.ceil(r / 0.84);
+          for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) {
+            if (Math.hypot(i, j) * 0.84 <= r) k.add('box', i * 0.84, j * 0.84, z + C, [0.41, 0.41, C], l ? Look.Sprinkle : Look.Layers, l ? CREAM : k.hues[t % 3]);
+          }
+        }
+        // Candles on the ledge, over the middles of blocks.
+        const c = Math.floor(r / 0.84);
+        for (const [i, j] of [[c, 0], [-c, 0], [0, c], [0, -c]]) if (c * 0.84 > r - 1.1 + 0.42) k.add('can', i * 0.84, j * 0.84, z + 0.5, [0.16, 0.16, 0.5], Look.Stripe, k.hues[(t + 1) % 3]);
+      }
+      topper(k, 0, 0, z, 0.6);
+    },
+  },
+  {
+    name: 'Peppermint temple',
+    from: 6,
+    make: (k, s) => {
+      const n = Math.min(6 + s, 13);
+      const r = n * 0.33;
+      const floors = Math.min(1 + Math.floor(s / 3), 3);
+      let z = 0;
+      for (let f = 0; f < floors; f++) {
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          k.add('can', Math.cos(a) * r, Math.sin(a) * r, z + 0.9, [0.36, 0.36, 0.9], Look.Stripe, f % 2 ? k.hues[0] : RED);
+        }
+        z += 1.8;
+        for (let i = 0; i < n; i++) {
+          const a = ((i + 0.5) / n) * Math.PI * 2;
+          const half = r * Math.sin(Math.PI / n);
+          const mid = r * Math.cos(Math.PI / n);
+          k.add('box', Math.cos(a) * mid, Math.sin(a) * mid, z + 0.25, [half, 0.42, 0.25], Look.Gloss, CREAM, a + Math.PI / 2);
+        }
+        z += 0.5;
+      }
+      let q = r - 0.15;
+      for (let l = 0; q > 0.8; l++, q -= 0.32, z += 2 * C) ring(k, 0, 0, q, z, l, k.hues[l % 2], Look.Sugar);
+      k.add('can', 0, 0, z + 0.2, [q + 0.6, q + 0.6, 0.2], Look.Gloss, YELLOW);
+      topper(k, 0, 0, z + 0.4);
+    },
+  },
+  {
+    name: 'Sugar castle',
+    from: 8,
+    make: (k, s) => {
+      const w = Math.min(6 + s * 0.6, 11);
+      const r = 1.35;
+      const high = Math.min(4 + Math.floor(s / 2), 8);
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) roundTower(k, (sx * w) / 2, (sy * w) / 2, r, high, s % 2 === 1);
+      // Walls stop short of the towers. The front one has a gate with a beam over it.
+      const len = w - 2 * (r + C) - 0.1;
+      const n = Math.max(2, Math.round(len / 0.9));
+      const h = len / n / 2;
+      const walls = Math.max(3, high - 2);
+      for (let side = 0; side < 4; side++) {
+        const along = side % 2 === 0;
+        const off = (side < 2 ? 1 : -1) * (w / 2);
+        const put = (t: number, z: number, hx: number, hz: number, look: Look, color: string) =>
+          k.add('box', along ? t : off, along ? off : t, z, [hx, C, hz], look, color, along ? 0 : Math.PI / 2);
+        for (let l = 0; l < walls; l++) {
+          for (let i = 0; i < n; i++) {
+            const t = -len / 2 + h * (2 * i + 1);
+            put(t, (2 * l + 1) * C, h, C, Look.Layers, l % 2 ? k.hues[1] : CREAM);
+          }
+        }
+        for (let i = 0; i < n; i += 2) put(-len / 2 + h * (2 * i + 1), walls * 2 * C + 0.25, 0.3, 0.25, Look.Gloss, k.hues[2]);
+      }
+      if (w > 7) roundTower(k, 0, 0, Math.min(1.6 + (w - 7) * 0.3, 2.4), Math.min(high + 3, 11), true);
+    },
+  },
+];
+
+/** Pieces aimed for on a plate. */
+export const budgetFor = (stage: number): number => Math.min(MAX_PIECES, 40 + stage * 32);
+
+function raise(make: Maker, s: number, rng: Rng, hues: string[]): Piece[] {
+  const out: Piece[] = [];
+  make({ rng, hues, add: (shape, x, y, z, [hx, hy, hz], look, color, yaw = 0) => out.push({ shape, x, y, z, hx, hy, hz, yaw, look, color }) }, s);
+  return out;
+}
+
+const reachOf = (p: Piece[]): number => Math.max(...p.map((b) => Math.hypot(b.x, b.y) + Math.hypot(b.hx, b.hy)));
+const topOf = (p: Piece[]): number => Math.max(...p.map((b) => b.z + b.hz));
+
+/** The biggest version of a structure that keeps to `share` pieces and the height limit. */
+function fit(make: Maker, share: number, rng: Rng): Piece[] {
+  const hues = rng.shuffle([...SWEETS]).slice(0, 3);
+  let best = raise(make, 1, rng, hues);
+  for (let s = 2; s <= 16; s++) {
+    const next = raise(make, s, rng, hues);
+    if (next.length > share || topOf(next) > MAX_HEIGHT) break;
+    best = next;
+  }
+  return best;
+}
+
+/** Build plate number `stage` (from 1). The same number always gives the same plate. */
+export function buildPlate(stage: number): Plate {
+  const rng = new Rng(Math.imul(stage, 7919) + 11);
+  const open = STRUCTURES.filter((s) => s.from <= stage);
+  const budget = budgetFor(stage);
+  const loose = Math.min(26, 10 + stage);
+  const pieces: Piece[] = [];
+  const spots: { x: number; y: number; r: number }[] = [];
+  /** Stand it on the nearest free spot to the middle. */
+  const place = (group: Piece[], gap: number) => {
+    const r = reachOf(group);
+    const from = rng.next() * Math.PI * 2;
+    for (let d = 0; ; d += 0.4) {
+      for (let i = 0; i < 16; i++) {
+        const a = from + (i / 16) * Math.PI * 2;
+        const [x, y] = [Math.cos(a) * d, Math.sin(a) * d];
+        if (spots.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r + gap)) continue;
+        spots.push({ x, y, r });
+        for (const p of group) pieces.push({ ...p, x: p.x + x, y: p.y + y });
+        return;
+      }
+    }
+  };
+
+  // The newest structure is the centrepiece on the plate that brings it in.
+  const main = open.find((s) => s.from === stage && stage > 1) ?? (stage < 4 ? open[0] : rng.pick(open.slice(-6)));
+  place(fit(main.make, budget * 0.6, rng), 0);
+  for (let left = budget - loose - pieces.length; left > 12; left = budget - loose - pieces.length) {
+    const share = Math.max(18, left * (0.3 + rng.next() * 0.4));
+    let group = fit(rng.pick(open).make, share, rng);
+    // Some are big even at their smallest. A wafer stack always fits in.
+    if (group.length > left) group = fit(STRUCTURES[1].make, share, rng);
+    if (group.length > left) break;
+    place(group, 1);
+  }
+  // Loose sweets to start on, all round the structures.
+  const edge = Math.max(...spots.map((o) => Math.hypot(o.x, o.y) + o.r));
+  for (let i = 0; i < loose && pieces.length < MAX_PIECES; i++) {
+    const h = 0.3 + rng.next() * 0.15;
+    const shape = rng.pick<Shape>(['gum', 'gum', 'ball', 'box', 'ring']);
+    const flat = shape === 'ring' ? 0.2 : h;
+    const p: Piece = { shape, x: 0, y: 0, z: flat, hx: h, hy: h, hz: flat, yaw: rng.next() * 3, look: shape === 'gum' || shape === 'box' ? Look.Sugar : shape === 'ring' ? Look.Sprinkle : Look.Gloss, color: rng.pick(SWEETS) };
+    for (let t = 0; t < 40; t++) {
+      const a = rng.next() * Math.PI * 2;
+      const d = Math.sqrt(rng.next()) * (edge + 1.6);
+      const [x, y] = [Math.cos(a) * d, Math.sin(a) * d];
+      if (spots.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 0.8)) continue;
+      spots.push({ x, y, r: 0.4 });
+      pieces.push({ ...p, x, y });
+      break;
+    }
+  }
+  return { pieces, radius: edge + 3.4, height: topOf(pieces), name: main.name };
+}

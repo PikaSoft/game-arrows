@@ -42,3 +42,36 @@ export function resetHole(p: HoleProgress): void {
   Object.assign(p, defaults());
   saveHole(p);
 }
+
+/** Candy mode: the plate to play next, and how many pieces of candy have gone in altogether. */
+export interface CandyProgress {
+  stage: number;
+  eaten: number;
+}
+
+export const CANDY_KEY = 'hole-candy.v1';
+
+export function loadCandy(): CandyProgress {
+  const p: CandyProgress = { stage: 1, eaten: 0 };
+  try {
+    const raw = JSON.parse(localStorage.getItem(CANDY_KEY) ?? '{}') as Partial<CandyProgress> | null;
+    if (Number.isInteger(raw?.stage) && raw!.stage! > 0) p.stage = raw!.stage!;
+    if (Number.isInteger(raw?.eaten) && raw!.eaten! > 0) p.eaten = raw!.eaten!;
+  } catch {
+    // Damaged or unavailable storage: start from the first plate.
+  }
+  return p;
+}
+
+export function saveCandy(p: CandyProgress): void {
+  try {
+    localStorage.setItem(CANDY_KEY, JSON.stringify(p));
+  } catch {
+    // The game still works without storage.
+  }
+}
+
+export function resetCandy(p: CandyProgress): void {
+  Object.assign(p, { stage: 1, eaten: 0 });
+  saveCandy(p);
+}

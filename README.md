@@ -54,7 +54,7 @@ Real-time games pause while it is open.
 | Block Fall | Steer falling pieces of four blocks; full rows clear. Endless. |
 | Number Gobble | Gobble every number on the grid that fits the rule, and dodge the Prowlers. Endless. |
 | Rock Blaster | Steer a ship through drifting rocks and blast them into smaller pieces. Endless. |
-| Hungry Hole | Slide a hole round town, swallow everything that fits and outgrow five rivals in two minutes. |
+| Hungry Hole | Slide a hole round town, swallow everything that fits and outgrow five rivals in two minutes. Or topple candy structures, with no clock. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -1865,11 +1865,14 @@ and the tests can play whole waves.
 
 ## Hungry Hole
 
+Two modes, picked on the game's home screen: **Town**, a two-minute race against rivals, and
+**Candy**, an endless one with nothing to lose.
+
+### Town
+
 You are a hole in the ground, sliding round a small town. Anything that fits drops in, and
 the more you swallow the bigger you get. Five rival holes are doing the same. The highest
 score after two minutes wins.
-
-### Rules
 
 - **Touch:** press anywhere and drag. A stick appears where your finger went down, and the
   hole goes the way you drag, at full speed from 44 pixels. Let go to stop. **Keys:** arrows
@@ -1899,6 +1902,34 @@ your speed for their size.
 The rules are in `src/games/hole/core/sim.ts`, in fixed steps of 1/60 of a second with a
 seeded random source, so the same seed and the same controls always give the same round.
 
+### Candy
+
+A plate of candy structures and one hole. Slide under the foot of a tower and it comes
+down, piece by piece, into the hole. There is no clock, no rivals and no way to lose.
+
+- **Controls** are the same as in Town.
+- **Collapsing:** every piece stands on the pieces below it. When what is left under it no
+  longer holds up its middle, it falls, and so does whatever stood on it. Falling pieces
+  tumble, pile up, and can knock standing ones loose.
+- **Growing:** the hole swells to 1.7 times its width over a plate, and the next plate starts
+  from there: 10 cm on plate 1, metres by plate 6, kilometres by plate 19, light years after
+  that. The ring round the hole shows how much of the plate is eaten.
+- **Finishing:** at 93% eaten the last pieces slide in by themselves. The next plate then
+  builds itself, without a stop.
+- **Plates** are endless, and the same for everyone. New structures arrive on plates 2, 3, 4,
+  5, 6 and 8: gumdrop tower, candy cane pavilion, gingerbread house, birthday cake,
+  peppermint temple and sugar castle, after the fudge pyramids, wafer stacks and doughnut
+  towers of plate 1. Plates go from about 60 pieces to 640 at plate 19. After that the piece
+  count stays level, so phones keep up, while the mix of structures and the size of the
+  hole carry on.
+- **Kept:** the plate you are on and how many pieces you have eaten. A plate left part way
+  through starts from the beginning.
+
+Structures are in `src/games/hole/candy/build.ts`. The physics is in `candy/sim.ts`: fixed
+steps, and no cost for pieces that haven't moved yet. `candy/renderer.ts` draws it with WebGL
+2 (instanced pieces and one shadow map), the only game here that isn't Canvas 2D. Both modes
+share their steering in `src/games/hole/controls.ts`.
+
 ## Development
 
 ```bash
@@ -1908,9 +1939,9 @@ npm test         # unit tests (generators, solvers, rules)
 npm run build    # production build in dist/
 ```
 
-Built with Vite, TypeScript and Canvas 2D. There are no runtime dependencies. Progress
+Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -1938,7 +1969,7 @@ src/games/words/       Word Grid: word search in core/trie.ts, the word list in 
 src/games/stars/       Star Battle: stars and regions in core/layout.ts, search and reasoning in core/solver.ts
 src/games/fruit/       Fruit Drop: physics and rules in core/sim.ts (fixed steps), no levels
 src/games/raiders/     Star Raiders: rules in core/sim.ts (fixed steps), endless waves
-src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps), the town in core/town.ts
+src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps), the town in core/town.ts, candy mode in candy/
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 

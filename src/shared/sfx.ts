@@ -121,6 +121,27 @@ export class Sfx {
     this.tone(ctx, 930, ctx.currentTime + 0.05, 0.1, 0.1);
   }
 
+  /** A soft bubble pop. Later ones in a run climb a cheerful scale. */
+  pop(step = 0): void {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const scale = [0, 2, 4, 7, 9];
+    const k = Math.min(step, 14);
+    const f = 392 * Math.pow(2, (scale[k % 5] + 12 * Math.floor(k / 5)) / 12);
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f * 0.7, t);
+    o.frequency.exponentialRampToValueAtTime(f * 1.15, t + 0.06);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + 0.15);
+  }
+
   private tone(ctx: AudioContext, freq: number, t: number, dur: number, vol: number): void {
     const o = ctx.createOscillator();
     o.type = 'triangle';
