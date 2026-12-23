@@ -3,14 +3,19 @@ import { Shell } from '../../types';
 import { holeControls } from '../controls';
 import { CandyProgress, loadCandy, resetCandy, saveCandy } from '../game/storage';
 import { CandyRenderer, INTRO } from './renderer';
-import { CandyEvents, CandySim, STEP_HZ, widthOf, widthText } from './sim';
+import { CandyEvents, CandySim, STEP_HZ, State } from './sim';
 
 /** Most steps run in one frame, so a slow frame cannot snowball. */
 const MAX_STEPS = 4;
 /** Seconds between clearing a plate and the next one. */
-const NEXT_AFTER = 1.6;
+const NEXT_AFTER = 1.4;
 /** Pops closer together than this climb the scale. */
-const RUN_GAP = 450;
+const RUN_GAP = 700;
+/** Runs of this many pieces get a cheer. */
+const CHEERS: [number, string][] = [[15, 'Sweet!'], [40, 'Delicious!'], [80, 'Sugar rush!'], [150, 'Unstoppable!']];
+/** Seconds of sliding about under something too big before the game says so. */
+const TOO_BIG_AFTER = 0.7;
+const POWER_SAYS = { boom: 'Boom!', magnet: 'Magnet!', giant: 'Giant hole!' };
 
 type Phase = 'ready' | 'playing' | 'paused' | 'cleared';
 
@@ -57,7 +62,12 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
   let last = 0;
   let acc = 0;
   let nextIn = 0;
+  /** Pieces eaten in this run, how far up the scale the pops are, and the best run here. */
   let run = 0;
+  let note = 0;
+  let lastBite = 0;
+  let bestRun = 0;
+  let blocked = 0;
   let lastPop = 0;
   let lastThud = 0;
   shell.onTheme((t) => {
@@ -74,7 +84,8 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
     const s = sim;
     if (!s) return;
     $('sub').textContent = `Plate ${s.stage}`;
-    const stats = `Hole <b>${widthText(widthOf(s.stage, s.r))}</b> wide · <b>${Math.floor(s.eaten * 100)}%</b> eaten`;
+    const power = s.magnet > 0 ? ` · Magnet <b>${Math.ceil(s.magnet)}</b>` : s.giant > 0 ? ` · Giant <b>${Math.ceil(s.giant)}</b>` : '';
+    const stats = `Size <b>${s.size}</b> of ${s.sizes} · <b>${Math.floor(s.eaten * 100)}%</b> eaten${power}`;
     if ($('stats').innerHTML !== stats) $('stats').innerHTML = stats;
     $<HTMLButtonElement>('pause').disabled = phase !== 'playing';
   }
@@ -83,7 +94,7 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
     sim = new CandySim(progress.stage);
     renderer!.setSim(sim);
     acc = 0;
-    run = 0;
+    run = note = bestRun = blocked = 0;
     hud();
   }
 
@@ -100,7 +111,7 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
     controls.drop();
     load();
     renderer.resize();
-    setOverlay(progress.stage === 1 ? 'Drag to move. Undermine the sweets and watch them fall.' : 'Drag to move');
+    setOverlay(progress.stage === 1 ? 'Drag to move. Eat small sweets to grow, then bring down the towers.' : `${sim!.plate.world.name}: ${sim!.plate.world.hint.toLowerCase()}`);
     last = performance.now();
     if (!raf) raf = requestAnimationFrame(loop);
   }
@@ -129,28 +140,62 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
     if (ev.eaten.length) {
       progress.eaten += ev.eaten.length;
       for (const b of ev.eaten) renderer!.burst(b);
+      const was = now - lastBite < RUN_GAP ? run : 0;
+      run = was + ev.eaten.length;
+      lastBite = now;
+      bestRun = Math.max(bestRun, run);
+      const cheer = CHEERS.find(([n]) => was < n && run >= n);
+      if (cheer && !s.finishing) renderer!.say(cheer[1], `${cheer[0]} in a row`);
       if (now - lastPop > 45) {
-        run = now - lastPop < RUN_GAP ? run + 1 : 0;
+        note = was ? note + 1 : 0;
         lastPop = now;
-        sfx.pop(run);
-        shell.vibrate(run % 4 === 0 ? 8 : 4);
+        sfx.pop(note);
+        shell.vibrate(note % 4 === 0 ? 8 : 4);
       }
+    }
+    for (const p of ev.powers) {
+      renderer!.power(p);
+      renderer!.say(POWER_SAYS[p]);
+      if (p === 'boom') sfx.thud();
+      else sfx.whoosh();
+    }
+    if (ev.grew) {
+      renderer!.grew();
+      renderer!.say(`Size ${s.size}!`, s.size === s.sizes ? 'Now everything fits' : '');
+      sfx.ding();
+      shell.vibrate(25);
     }
     if (ev.broke >= 5 && now - lastThud > 350) {
       lastThud = now;
       sfx.thud();
       shell.vibrate(18);
+      renderer!.jolt(Math.min(0.8, 0.3 + ev.broke / 60));
     }
-    if (ev.finishing) sfx.whoosh();
+    if (ev.finishing) {
+      renderer!.jolt(1);
+      renderer!.say('Big gulp!');
+      sfx.whoosh(0.4);
+    }
+    warn(s);
     if (ev.cleared) {
       phase = 'cleared';
       nextIn = NEXT_AFTER;
       progress.stage = s.stage + 1;
       saveCandy(progress);
-      renderer!.say(`Plate ${s.stage} cleared!`);
+      renderer!.say(`Plate ${s.stage} cleared!`, `Best run: ${bestRun} in a row`);
       sfx.chime();
       shell.vibrate([15, 40, 15]);
     }
+  }
+
+  /** Say so when the player keeps trying to swallow something that doesn't fit yet. */
+  function warn(s: CandySim) {
+    const under = !s.finishing && s.bodies.some((b) => b.state < State.Falling && b.z - b.hz < 0.1 && !s.fits(b) && Math.hypot(b.x - s.x, b.y - s.y) < Math.max(s.r, b.hx) * 0.7);
+    blocked = under || blocked < 0 ? blocked + 1 / STEP_HZ : 0;
+    if (blocked < TOO_BIG_AFTER) return;
+    renderer!.say('Too big for now', 'Eat smaller sweets to grow');
+    // Not again for a good while.
+    blocked = -20;
   }
 
   function loop(now: number) {
@@ -177,7 +222,7 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
       // Straight on to a bigger plate, with the finger still down if it is.
       load();
       phase = 'playing';
-      renderer!.say(sim!.plate.name);
+      renderer!.say(sim!.plate.world.name, sim!.plate.world.hint, 3);
       hud();
     }
     renderer!.draw();
