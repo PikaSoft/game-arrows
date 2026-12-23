@@ -1,7 +1,7 @@
 import { Rng } from '../../../shared/rng';
 
 /**
- * Candy structures. Units are set by the hole, which starts every plate with radius 1.
+ * Candy plates. Units are set by the hole, which starts every plate with radius START.
  * x is right, y is towards the player and z is up; the plate's top is z = 0.
  */
 export type Shape = 'box' | 'can' | 'ball' | 'gum' | 'ring';
@@ -13,7 +13,13 @@ export const enum Look {
   Wafer,
   Sprinkle,
   Layers,
+  Jelly,
+  /** Glowing treats with a power inside. */
+  Special,
 }
+
+/** What a glowing treat does when it is eaten. */
+export type Power = 'boom' | 'magnet' | 'giant';
 
 export interface Piece {
   shape: Shape;
@@ -27,6 +33,7 @@ export interface Piece {
   yaw: number;
   look: Look;
   color: string;
+  power?: Power;
 }
 
 export interface Plate {
@@ -36,12 +43,22 @@ export interface Plate {
   height: number;
   /** What the biggest structure is called. */
   name: string;
+  world: World;
 }
 
 /** Most pieces on one plate, so phones keep up. */
-export const MAX_PIECES = 640;
-/** Structures stop growing upwards here. */
-export const MAX_HEIGHT = 13;
+export const MAX_PIECES = 520;
+/** Nothing is taller than this. */
+export const MAX_HEIGHT = 15;
+/** The hole's radius at the start of every plate. */
+export const START = 0.75;
+
+/** The radius of the smallest hole a piece can go through, whichever way round it goes. */
+export function needOf(p: Pick<Piece, 'shape' | 'hx' | 'hy' | 'hz'>): number {
+  if (p.shape !== 'box') return p.hx;
+  const [a, b] = [p.hx, p.hy, p.hz].sort((x, y) => x - y);
+  return Math.hypot(a, b);
+}
 
 const PINK = '#ff7ab5';
 const RED = '#f2485f';
@@ -67,7 +84,7 @@ type Kit = {
 /** A ring of blocks, laid like bricks. */
 function ring(k: Kit, x: number, y: number, r: number, z: number, layer: number, color: string, look: Look, hz = C): number {
   const n = Math.max(6, Math.round((2 * Math.PI * r) / 1.05));
-  const hx = (r - C) * Math.tan(Math.PI / n) + 0.02;
+  const hx = (r - C) * Math.tan(Math.PI / n);
   for (let i = 0; i < n; i++) {
     const a = ((i + (layer % 2) / 2) / n) * Math.PI * 2;
     k.add('box', x + Math.cos(a) * r, y + Math.sin(a) * r, z + hz, [Math.max(0.2, hx), C, hz], look, color, a + Math.PI / 2);
@@ -130,11 +147,10 @@ function course(k: Kit, x: number, y: number, w: number, d: number, z: number, l
 
 type Maker = (k: Kit, s: number) => void;
 
-/** Structures grow with s = 1, 2, 3... Each comes in from the plate given by `from`. */
-export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
+/** Structures get more pieces with s = 1, 2, 3... Plates also make them of bigger candy. */
+export const STRUCTURES: { name: string; make: Maker }[] = [
   {
     name: 'Fudge pyramid',
-    from: 1,
     make: (k, s) => {
       const n = Math.min(2 + s, 9);
       for (let l = 0; l < n; l++) {
@@ -150,7 +166,6 @@ export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
   },
   {
     name: 'Wafer stack',
-    from: 1,
     make: (k, s) => {
       const n = Math.min(5 + s * 3, 20);
       for (let l = 0; l < n; l++) {
@@ -164,7 +179,6 @@ export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
   },
   {
     name: 'Doughnut towers',
-    from: 1,
     make: (k, s) => {
       const towers = Math.min(1 + Math.floor(s / 2), 7);
       const n = Math.min(4 + s, 16);
@@ -179,14 +193,12 @@ export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
   },
   {
     name: 'Gumdrop tower',
-    from: 2,
     make: (k, s) => {
       roundTower(k, 0, 0, Math.min(1.2 + s * 0.3, 4), Math.min(3 + s, 9), s % 2 === 0);
     },
   },
   {
     name: 'Candy cane pavilion',
-    from: 3,
     make: (k, s) => {
       // Pillars on a grid, beams along the rows, planks across the beams, and up again.
       let g = Math.min(2 + Math.floor(s / 3), 4);
@@ -213,7 +225,6 @@ export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
   },
   {
     name: 'Gingerbread house',
-    from: 4,
     make: (k, s) => {
       const w = Math.min(2.6 + s * 0.7, 7);
       const d = Math.min(2.6 + s * 0.5, 6);
@@ -233,7 +244,6 @@ export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
   },
   {
     name: 'Birthday cake',
-    from: 5,
     make: (k, s) => {
       const tiers = Math.min(2 + Math.floor(s / 3), 4);
       let r = Math.min(1.4 + tiers * 0.7 + s * 0.12, 5);
@@ -254,7 +264,6 @@ export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
   },
   {
     name: 'Peppermint temple',
-    from: 6,
     make: (k, s) => {
       const n = Math.min(6 + s, 13);
       const r = n * 0.33;
@@ -268,8 +277,8 @@ export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
         z += 1.8;
         for (let i = 0; i < n; i++) {
           const a = ((i + 0.5) / n) * Math.PI * 2;
-          const half = r * Math.sin(Math.PI / n);
           const mid = r * Math.cos(Math.PI / n);
+          const half = (mid - 0.42) * Math.tan(Math.PI / n);
           k.add('box', Math.cos(a) * mid, Math.sin(a) * mid, z + 0.25, [half, 0.42, 0.25], Look.Gloss, CREAM, a + Math.PI / 2);
         }
         z += 0.5;
@@ -282,7 +291,6 @@ export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
   },
   {
     name: 'Sugar castle',
-    from: 8,
     make: (k, s) => {
       const w = Math.min(6 + s * 0.6, 11);
       const r = 1.35;
@@ -309,26 +317,140 @@ export const STRUCTURES: { name: string; from: number; make: Maker }[] = [
       if (w > 7) roundTower(k, 0, 0, Math.min(1.6 + (w - 7) * 0.3, 2.4), Math.min(high + 3, 11), true);
     },
   },
+  {
+    name: 'Jelly tower',
+    make: (k, s) => {
+      const w = Math.min(1 + Math.floor((s + 1) / 3), 4);
+      const n = Math.min(3 + s, 12);
+      for (let l = 0; l < n; l++) {
+        const z = l * 0.9;
+        for (let i = 0; i < w * w; i++) k.add('box', ((i % w) - (w - 1) / 2) * 1.02, (Math.floor(i / w) - (w - 1) / 2) * 1.02, z + 0.45, [0.5, 0.5, 0.45], Look.Jelly, k.hues[(l + (i % 2)) % 3]);
+      }
+      k.add('ball', 0, 0, n * 0.9 + 0.5, [0.5, 0.5, 0.5], Look.Jelly, k.hues[2]);
+    },
+  },
+  {
+    name: 'Lollipop grove',
+    make: (k, s) => {
+      const n = Math.min(3 + s * 2, 26);
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4;
+        const d = 0.68 * Math.sqrt(i);
+        const h = 1 + 0.22 * ((i * 7) % 5);
+        k.add('can', Math.cos(a) * d, Math.sin(a) * d, h, [0.18, 0.18, h], Look.Stripe, k.hues[0]);
+        k.add('ball', Math.cos(a) * d, Math.sin(a) * d, h * 2 + 0.5, [0.5, 0.5, 0.5], Look.Gloss, k.hues[i % 3]);
+      }
+    },
+  },
+  {
+    name: 'Gumball rack',
+    make: (k, s) => {
+      const w = Math.min(2 + Math.floor(s / 2), 5);
+      const n = Math.min(1 + s, 6);
+      const half = w * 0.5;
+      let z = 0;
+      for (let l = 0; l < n; l++) {
+        for (let i = 0; i < w * w; i++) k.add('ball', (i % w) - half + 0.5, Math.floor(i / w) - half + 0.5, z + 0.48, [0.48, 0.48, 0.48], Look.Gloss, SWEETS[(i * 3 + l) % SWEETS.length]);
+        z += 0.96;
+        // Trays: planks one way, then the other.
+        for (let i = 0; i < w; i++) k.add('box', l % 2 ? i - half + 0.5 : 0, l % 2 ? 0 : i - half + 0.5, z + 0.12, l % 2 ? [0.48, half, 0.12] : [half, 0.48, 0.12], Look.Wafer, BISCUIT);
+        z += 0.24;
+      }
+      topper(k, 0, 0, z);
+    },
+  },
+  {
+    name: 'Sweet skyscraper',
+    make: (k, s) => {
+      const w = 1 + Math.min(1, Math.floor(s / 5));
+      const n = Math.min(2 + s, 11);
+      const half = w * 0.95;
+      let z = 0;
+      for (let l = 0; l < n; l++) {
+        for (let i = 0; i < (w + 1) ** 2; i++) k.add('box', ((i % (w + 1)) - w / 2) * 1.2, (Math.floor(i / (w + 1)) - w / 2) * 1.2, z + 0.5, [0.36, 0.36, 0.5], Look.Gloss, k.hues[l % 2]);
+        z += 1;
+        for (let i = 0; i < w * 2; i++) k.add('box', 0, -half + 0.475 + i * 0.95, z + 0.13, [half + 0.12, 0.46, 0.13], Look.Layers, CREAM);
+        z += 0.26;
+      }
+      topper(k, 0, 0, z);
+    },
+  },
 ];
 
-/** Pieces aimed for on a plate. */
-export const budgetFor = (stage: number): number => Math.min(MAX_PIECES, 40 + stage * 32);
-
-function raise(make: Maker, s: number, rng: Rng, hues: string[]): Piece[] {
-  const out: Piece[] = [];
-  make({ rng, hues, add: (shape, x, y, z, [hx, hy, hz], look, color, yaw = 0) => out.push({ shape, x, y, z, hx, hy, hz, yaw, look, color }) }, s);
-  return out;
+/** Each plate belongs to a world with its own colours, physics, layout and structures. */
+export interface World {
+  name: string;
+  hint: string;
+  gravity: number;
+  friction: number;
+  /** How springy everything is, 0 to 1. */
+  bounce: number;
+  /** What goes round the structures. */
+  around: 'nothing' | 'dominoes' | 'walls';
+  structures: string[];
+  /** Plate, its trim, the tablecloth and the inside of the hole. */
+  plate: string;
+  trim: string;
+  cloth: string;
+  hole: string;
 }
+
+export const WORLDS: World[] = [
+  {
+    name: 'Candy Party', hint: 'Eat small sweets to grow', gravity: 20, friction: 0.5, bounce: 0.1, around: 'nothing',
+    structures: ['Fudge pyramid', 'Doughnut towers', 'Wafer stack'], plate: '#fff7ef', trim: '#fab8d1', cloth: '#ffc4dc', hole: '#e04d8f',
+  },
+  {
+    name: 'Domino Dash', hint: 'Pop the glowing sweet to start the dominoes', gravity: 20, friction: 0.4, bounce: 0.05, around: 'dominoes',
+    structures: ['Wafer stack', 'Fudge pyramid', 'Gumdrop tower'], plate: '#fff3c9', trim: '#ffb03a', cloth: '#ff9f6b', hole: '#e8642c',
+  },
+  {
+    name: 'Jelly Jungle', hint: 'Everything bounces', gravity: 20, friction: 0.45, bounce: 0.72, around: 'nothing',
+    structures: ['Jelly tower', 'Lollipop grove', 'Gumdrop tower'], plate: '#e6f9d2', trim: '#7ccf6a', cloth: '#54b98a', hole: '#1f9a62',
+  },
+  {
+    name: 'Frosty Parlour', hint: 'Slippery! One push goes a long way', gravity: 20, friction: 0.06, bounce: 0.15, around: 'nothing',
+    structures: ['Candy cane pavilion', 'Doughnut towers', 'Peppermint temple'], plate: '#eefaff', trim: '#8fd6f5', cloth: '#7fb9ec', hole: '#2f7fd6',
+  },
+  {
+    name: 'Sugar City', hint: 'Bring down the skyline', gravity: 20, friction: 0.5, bounce: 0.08, around: 'nothing',
+    structures: ['Sweet skyscraper', 'Gumball rack', 'Gingerbread house'], plate: '#e9e4f5', trim: '#ffd650', cloth: '#6e6aa8', hole: '#4c3fb0',
+  },
+  {
+    name: 'Moon Cake', hint: 'Low gravity: watch it float', gravity: 7, friction: 0.4, bounce: 0.35, around: 'nothing',
+    structures: ['Birthday cake', 'Lollipop grove', 'Jelly tower'], plate: '#d9d3f7', trim: '#a981f0', cloth: '#322a5e', hole: '#7b3fd0',
+  },
+  {
+    name: 'Castle Siege', hint: 'Break through the walls', gravity: 20, friction: 0.5, bounce: 0.05, around: 'walls',
+    structures: ['Sugar castle', 'Gumdrop tower', 'Peppermint temple'], plate: '#fdeadb', trim: '#e0705f', cloth: '#b5495b', hole: '#a32246',
+  },
+];
+export const worldFor = (stage: number): World => WORLDS[(stage - 1) % WORLDS.length];
+
+/** Pieces aimed for on a plate. */
+export const budgetFor = (stage: number): number => Math.min(MAX_PIECES, 90 + stage * 26);
+/** How much bigger than ordinary candy the biggest candy on a plate is. */
+export const scaleFor = (stage: number): number => Math.min(4, 1.7 + (stage - 1) * 0.3);
 
 const reachOf = (p: Piece[]): number => Math.max(...p.map((b) => Math.hypot(b.x, b.y) + Math.hypot(b.hx, b.hy)));
 const topOf = (p: Piece[]): number => Math.max(...p.map((b) => b.z + b.hz));
 
-/** The biggest version of a structure that keeps to `share` pieces and the height limit. */
-function fit(make: Maker, share: number, rng: Rng): Piece[] {
+function raise(make: Maker, s: number, scale: number, rng: Rng, hues: string[]): Piece[] {
+  const out: Piece[] = [];
+  const k = scale;
+  make({ rng, hues, add: (shape, x, y, z, [hx, hy, hz], look, color, yaw = 0) => out.push({ shape, x: x * k, y: y * k, z: z * k, hx: hx * k, hy: hy * k, hz: hz * k, yaw, look, color }) }, s);
+  return out;
+}
+
+/** The version of a structure with the most pieces that keeps to `share` and the height limit. */
+function fit(name: string, share: number, scale: number, rng: Rng): Piece[] {
+  const { make } = STRUCTURES.find((s) => s.name === name)!;
   const hues = rng.shuffle([...SWEETS]).slice(0, 3);
-  let best = raise(make, 1, rng, hues);
+  let best = raise(make, 1, scale, rng, hues);
+  const over = topOf(best) / MAX_HEIGHT;
+  if (over > 1) best = raise(make, 1, (scale /= over * 1.001), rng, hues);
   for (let s = 2; s <= 16; s++) {
-    const next = raise(make, s, rng, hues);
+    const next = raise(make, s, scale, rng, hues);
     if (next.length > share || topOf(next) > MAX_HEIGHT) break;
     best = next;
   }
@@ -338,11 +460,13 @@ function fit(make: Maker, share: number, rng: Rng): Piece[] {
 /** Build plate number `stage` (from 1). The same number always gives the same plate. */
 export function buildPlate(stage: number): Plate {
   const rng = new Rng(Math.imul(stage, 7919) + 11);
-  const open = STRUCTURES.filter((s) => s.from <= stage);
+  const world = worldFor(stage);
   const budget = budgetFor(stage);
-  const loose = Math.min(26, 10 + stage);
+  const big = scaleFor(stage);
+  const loose = Math.min(30, 16 + stage);
   const pieces: Piece[] = [];
   const spots: { x: number; y: number; r: number }[] = [];
+  const spare = () => budget - loose - pieces.length;
   /** Stand it on the nearest free spot to the middle. */
   const place = (group: Piece[], gap: number) => {
     const r = reachOf(group);
@@ -358,34 +482,81 @@ export function buildPlate(stage: number): Plate {
       }
     }
   };
+  const edge = () => Math.max(...spots.map((o) => Math.hypot(o.x, o.y) + o.r));
 
-  // The newest structure is the centrepiece on the plate that brings it in.
-  const main = open.find((s) => s.from === stage && stage > 1) ?? (stage < 4 ? open[0] : rng.pick(open.slice(-6)));
-  place(fit(main.make, budget * 0.6, rng), 0);
-  for (let left = budget - loose - pieces.length; left > 12; left = budget - loose - pieces.length) {
-    const share = Math.max(18, left * (0.3 + rng.next() * 0.4));
-    let group = fit(rng.pick(open).make, share, rng);
+  // The centrepiece is made of the biggest candy, too big to swallow until the hole has grown.
+  // Each time a world comes round again it has a different one.
+  const main = world.structures[Math.floor((stage - 1) / WORLDS.length) % world.structures.length];
+  place(fit(main, budget * 0.35, big, rng), 0);
+  if (world.around === 'walls') {
+    const r = edge() + 1.8;
+    const kit: Kit = { rng, hues: SWEETS, add: (shape, x, y, z, [hx, hy, hz], look, color, yaw = 0) => pieces.push({ shape, x, y, z, hx, hy, hz, yaw, look, color }) };
+    for (let l = 0; l < 3 && spare() > budget * 0.3; l++) ring(kit, 0, 0, r, l * 0.8, l, l === 1 ? CREAM : RED, l === 1 ? Look.Gloss : Look.Sugar);
+    spots[0].r = r + 0.6;
+  }
+  // Round it, structures of small, middling and big candy.
+  const sizes = [1, Math.sqrt(big), 1, (1 + big) / 2];
+  const keep = world.around === 'dominoes' ? budget * 0.3 : 0;
+  for (let i = 0; spare() - keep > 12; i++) {
+    const left = spare() - keep;
+    const share = Math.max(18, left * (0.3 + rng.next() * 0.3));
+    let group = fit(world.structures[(i + 1) % world.structures.length], share, sizes[i % sizes.length], rng);
     // Some are big even at their smallest. A wafer stack always fits in.
-    if (group.length > left) group = fit(STRUCTURES[1].make, share, rng);
+    if (group.length > left) group = fit('Wafer stack', share, sizes[i % sizes.length], rng);
     if (group.length > left) break;
     place(group, 1);
   }
-  // Loose sweets to start on, all round the structures.
-  const edge = Math.max(...spots.map((o) => Math.hypot(o.x, o.y) + o.r));
-  for (let i = 0; i < loose && pieces.length < MAX_PIECES; i++) {
-    const h = 0.3 + rng.next() * 0.15;
-    const shape = rng.pick<Shape>(['gum', 'gum', 'ball', 'box', 'ring']);
-    const flat = shape === 'ring' ? 0.2 : h;
-    const p: Piece = { shape, x: 0, y: 0, z: flat, hx: h, hy: h, hz: flat, yaw: rng.next() * 3, look: shape === 'gum' || shape === 'box' ? Look.Sugar : shape === 'ring' ? Look.Sprinkle : Look.Gloss, color: rng.pick(SWEETS) };
-    for (let t = 0; t < 40; t++) {
-      const a = rng.next() * Math.PI * 2;
-      const d = Math.sqrt(rng.next()) * (edge + 1.6);
-      const [x, y] = [Math.cos(a) * d, Math.sin(a) * d];
-      if (spots.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 0.8)) continue;
-      spots.push({ x, y, r: 0.4 });
-      pieces.push({ ...p, x, y });
-      break;
+
+  const treat = (power: Power, x: number, y: number) => {
+    const color = power === 'boom' ? RED : power === 'magnet' ? SKY : YELLOW;
+    pieces.push({ shape: 'ball', x, y, z: 0.5, hx: 0.5, hy: 0.5, hz: 0.5, yaw: 0, look: Look.Special, color, power });
+    spots.push({ x, y, r: 0.6 });
+  };
+  if (world.around === 'dominoes') {
+    // Rings of dominoes, each with a gap for a popping sweet that sets them off both ways.
+    const step = 1.05;
+    for (let ringNo = 0; ringNo < 3 && spare() > 20; ringNo++) {
+      const r = edge() + 1.3;
+      const n = Math.min(Math.floor((2 * Math.PI * r) / step), spare());
+      const full = n === Math.floor((2 * Math.PI * r) / step);
+      const turn = full ? (Math.PI * 2) / n : step / r;
+      for (let i = 1; i < n; i++) {
+        const a = Math.PI / 2 + i * turn;
+        pieces.push({ shape: 'box', x: Math.cos(a) * r, y: Math.sin(a) * r, z: 1, hx: 0.5, hy: 0.13, hz: 1, yaw: a, look: i % 2 ? Look.Gloss : Look.Sugar, color: SWEETS[i % SWEETS.length] });
+      }
+      treat('boom', 0, r);
+      spots.push({ x: 0, y: 0, r: r + 0.7 });
     }
   }
-  return { pieces, radius: edge + 3.4, height: topOf(pieces), name: main.name };
+
+  // Loose sweets to start on, all round the structures, and treats with powers.
+  const far = edge() + 1.8;
+  const radius = far + 1.6;
+  const scatter = (r: number, drop: (x: number, y: number) => void) => {
+    for (let t = 0; t < 60; t++) {
+      const a = rng.next() * Math.PI * 2;
+      const d = Math.sqrt(rng.next()) * far;
+      const [x, y] = [Math.cos(a) * d, Math.sin(a) * d];
+      // Keep clear of where the hole starts, too.
+      if (Math.hypot(x, y - radius + 1.3) < START + r + 0.2) continue;
+      if (spots.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r + 0.35)) continue;
+      drop(x, y);
+      return;
+    }
+  };
+  const powers = rng.shuffle<Power>(['boom', 'giant', 'magnet']).slice(0, stage < 2 ? 1 : stage < 5 ? 2 : 3);
+  for (const power of powers) scatter(0.6, (x, y) => treat(power, x, y));
+  for (let i = 0; i < loose && pieces.length < MAX_PIECES; i++) {
+    const h = (0.3 + rng.next() * 0.15) * (i % 3 === 2 ? 1 + rng.next() * (big - 1) : 1);
+    const shape = rng.pick<Shape>(['gum', 'gum', 'ball', 'box', 'ring']);
+    const flat = shape === 'ring' ? h * 0.45 : h;
+    const look = world.bounce > 0.5 ? Look.Jelly : shape === 'gum' || shape === 'box' ? Look.Sugar : shape === 'ring' ? Look.Sprinkle : Look.Gloss;
+    const color = rng.pick(SWEETS);
+    const yaw = rng.next() * 3;
+    scatter(h, (x, y) => {
+      spots.push({ x, y, r: h });
+      pieces.push({ shape, x, y, z: flat, hx: h, hy: h, hz: flat, yaw, look, color });
+    });
+  }
+  return { pieces, radius, height: topOf(pieces), name: main, world };
 }

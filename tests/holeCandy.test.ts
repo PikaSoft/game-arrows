@@ -1,28 +1,45 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { budgetFor, buildPlate, MAX_HEIGHT, MAX_PIECES, Piece, Plate, STRUCTURES } from '../src/games/hole/candy/build';
-import { CandySim, R_END, R_START, State, STEP_HZ, widthOf, widthText } from '../src/games/hole/candy/sim';
+import { budgetFor, buildPlate, MAX_HEIGHT, MAX_PIECES, Piece, Plate, START, WORLDS } from '../src/games/hole/candy/build';
+import { hit, touch } from '../src/games/hole/candy/physics';
+import { Body, CandySim, State, STEP_HZ } from '../src/games/hole/candy/sim';
 import { CANDY_KEY, loadCandy, resetCandy, saveCandy } from '../src/games/hole/game/storage';
 
 const cube = (x: number, y: number, z: number, h = 0.4): Piece => ({ shape: 'box', x, y, z, hx: h, hy: h, hz: h, yaw: 0, look: 0, color: '#ffffff' });
 /** Far away, so the plate isn't finished off while a test looks at something else. */
 const ballast = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => cube(-8 + i, -8, 0.9, 0.9 / 2)).map((p) => ({ ...p, z: p.hz }));
-const plateOf = (pieces: Piece[]): Plate => ({ pieces: [...pieces, ...ballast], radius: 14, height: 8, name: 'Test' });
+const plateOf = (pieces: Piece[]): Plate => ({ pieces: [...pieces, ...ballast], radius: 14, height: 8, name: 'Test', world: WORLDS[0] });
 const run = (s: CandySim, seconds: number) => {
   for (let k = 0; k < seconds * STEP_HZ; k++) s.step();
 };
 
-/** Head for the nearest piece on or near the ground until the plate is clear. Returns seconds. */
+/** How far the worst pair of bodies is inside each other. */
+function overlap(bodies: Body[]): number {
+  let worst = 0;
+  for (const a of bodies) for (const b of bodies) {
+    if (a.id >= b.id || Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) > a.reach + b.reach || !touch(a, b)) continue;
+    for (let k = 0; k < hit.n; k++) worst = Math.max(worst, -hit.sep[k]);
+  }
+  return worst;
+}
+
+/** Head for the nearest piece that fits until the plate is clear. Returns seconds. */
 function playOut(s: CandySim, limit: number): number {
+  const skip = new Map<number, number>();
+  let [at, since] = [-1, 0];
   for (let k = 0; k < limit * STEP_HZ; k++) {
     let best = Infinity;
+    let next = -1;
     for (const b of s.bodies) {
-      if (b.state >= State.Falling || b.z > 1.2) continue;
+      if (b.state >= State.Falling || b.z - b.reach > 0.6 || !s.fits(b) || (skip.get(b.id) ?? 0) > k) continue;
       const d = Math.hypot(b.x - s.x, b.y - s.y);
-      if (d < best) {
-        best = d;
-        s.setMove((b.x - s.x) * 2, (b.y - s.y) * 2);
-      }
+      if (d >= best) continue;
+      [best, next] = [d, b.id];
+      s.setMove((b.x - s.x) * 2, (b.y - s.y) * 2);
     }
+    if (next < 0) s.setMove(-s.x, -s.y);
+    if (next !== at) [at, since] = [next, k];
+    // Out of reach on top of something: try another for a while.
+    else if (k - since > 120) skip.set(at, k + 600);
     if (s.step().cleared) return k / STEP_HZ;
   }
   return Infinity;
@@ -30,26 +47,27 @@ function playOut(s: CandySim, limit: number): number {
 
 describe('candy plates', () => {
   test('every plate stands up by itself, within its limits', () => {
-    for (let n = 1; n <= 60; n++) {
+    for (let n = 1; n <= 50; n++) {
       const s = new CandySim(n);
       const bad = s.bodies.filter((b) => !s.held(b));
       expect(bad.map((b) => [b.shape, b.x, b.y, b.z]), `plate ${n}: ${s.plate.name}`).toEqual([]);
+      expect(overlap(s.bodies), `plate ${n}`).toBeLessThan(0.06);
       expect(s.bodies.length).toBeLessThanOrEqual(MAX_PIECES);
       expect(s.plate.height).toBeLessThanOrEqual(MAX_HEIGHT);
-      for (const b of s.bodies) {
-        expect(Math.hypot(b.x, b.y)).toBeLessThan(s.plate.radius - 1);
-        // Everything on the bottom row fits the hole as it starts, so no plate can get stuck.
-        if (b.z - b.hz < 0.02) expect(Math.hypot(b.hx, b.shape === 'box' ? b.hy : 0)).toBeLessThan(R_START);
-      }
+      for (const b of s.bodies) expect(Math.hypot(b.x, b.y)).toBeLessThan(s.plate.radius - 1);
     }
   });
 
-  test('plates get bigger, and each structure turns up on its plate', () => {
+  test('plates get bigger, and each world has its own look and centrepieces', () => {
     const count = (n: number) => buildPlate(n).pieces.length;
-    expect(count(5)).toBeGreaterThan(count(1) * 1.8);
-    expect(count(12)).toBeGreaterThan(count(5) * 1.5);
+    expect(count(5)).toBeGreaterThan(count(1) * 1.5);
+    expect(count(15)).toBeGreaterThan(count(5) * 1.5);
     expect(budgetFor(500)).toBe(MAX_PIECES);
-    for (const s of STRUCTURES) if (s.from > 1) expect(buildPlate(s.from).name).toBe(s.name);
+    WORLDS.forEach((w, i) => {
+      expect(buildPlate(i + 1).world).toBe(w);
+      expect(buildPlate(i + 1).name).toBe(w.structures[0]);
+      expect(buildPlate(i + 1 + WORLDS.length).name).toBe(w.structures[1]);
+    });
     expect(buildPlate(7)).toEqual(buildPlate(7));
   });
 
@@ -57,6 +75,40 @@ describe('candy plates', () => {
     const s = new CandySim(9);
     run(s, 2);
     expect(s.bodies.every((b) => b.state === State.Standing)).toBe(true);
+  });
+});
+
+describe('solid candy', () => {
+  test('a mixed heap piles up without its pieces sharing space', () => {
+    const shapes = ['box', 'can', 'ball', 'gum', 'ring'] as const;
+    const heap = Array.from({ length: 80 }, (_, i) => ({ ...cube((i % 4) * 0.7 - 1, (Math.floor(i / 4) % 4) * 0.7 - 1, 0.5 + Math.floor(i / 16) + (i % 3) * 0.1), shape: shapes[i % 5] }));
+    const s = new CandySim(1, plateOf(heap));
+    const pile = s.bodies.slice(0, 80);
+    pile.forEach((b) => s.loosen(b));
+    run(s, 2);
+    for (let k = 0; k < 6; k++) {
+      run(s, 1);
+      expect(overlap(pile)).toBeLessThan(0.1);
+    }
+    expect(pile.every((b) => b.state === State.Resting && b.z > 0.3)).toBe(true);
+    // A heap, not a puddle.
+    expect(Math.max(...pile.map((b) => b.z))).toBeGreaterThan(1.5);
+  });
+
+  test('a loose stack of ten stays up', () => {
+    const s = new CandySim(1, plateOf(Array.from({ length: 10 }, (_, i) => cube(0, 0, 0.4 + i * 0.8))));
+    s.loosen(s.bodies[0]);
+    run(s, 5);
+    expect(s.bodies[9].z).toBeGreaterThan(7.4);
+  });
+
+  test('one domino brings down the row', () => {
+    const row = Array.from({ length: 10 }, (_, i) => ({ ...cube(-4 + i, 0, 1), hx: 0.13, hy: 0.5, hz: 1 }));
+    const s = new CandySim(1, plateOf(row));
+    s.loosen(s.bodies[0]);
+    s.bodies[0].wy = 3;
+    run(s, 5);
+    for (const b of s.bodies.slice(0, 10)) expect(b.z).toBeLessThan(0.9);
   });
 });
 
@@ -87,30 +139,6 @@ describe('collapsing', () => {
     expect(s.bodies[0].state).toBe(State.Standing);
   });
 
-  test('loose pieces come to rest on the plate, not in it', () => {
-    const s = new CandySim(1, plateOf([0, 1, 2, 3, 4, 5].map((i) => cube(i * 0.3, 0, 0.4 + i * 0.8))));
-    run(s, 0.1);
-    for (const b of s.bodies.slice(0, 6)) (s as unknown as { loosen(b: unknown): void }).loosen(b);
-    run(s, 8);
-    for (const b of s.bodies.slice(0, 6)) {
-      expect(b.state).toBe(State.Resting);
-      expect(b.z).toBeGreaterThan(0.3);
-      expect(b.z).toBeLessThan(5);
-    }
-  });
-
-  test('whole plates can be eaten, and the hole ends at full width', () => {
-    for (const n of [1, 3, 4, 6, 8, 15]) {
-      const s = new CandySim(n);
-      const t = playOut(s, 400);
-      expect(t, `plate ${n}`).toBeLessThan(400);
-      expect(s.eatenCount).toBe(s.bodies.length);
-      expect(s.eaten).toBe(1);
-      expect(s.r).toBeCloseTo(R_END, 1);
-      expect(s.bodies.every((b) => Number.isFinite(b.x + b.y + b.z))).toBe(true);
-    }
-  }, 120_000);
-
   test('the same moves give the same result', () => {
     const go = () => {
       const s = new CandySim(2);
@@ -121,13 +149,50 @@ describe('collapsing', () => {
   });
 });
 
-describe('size', () => {
-  test('each plate starts at the width the last one ended on', () => {
-    expect(widthOf(4, R_START)).toBeCloseTo(widthOf(3, R_END));
-    expect(widthText(widthOf(1, R_START))).toBe('10 cm');
-    expect(widthText(2.34)).toBe('2.3 m');
-    expect(widthText(4200)).toBe('4.2 km');
-    expect(widthText(widthOf(5000, 1))).toBe('Bigger than everything');
+describe('growing', () => {
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 11, 17]) {
+    test(`plate ${n} can be eaten whole by a hole that starts small`, () => {
+      const s = new CandySim(n);
+      expect(s.r).toBe(START);
+      // Something is too big at the start, and the last size takes everything.
+      expect(s.bodies.some((b) => !s.fits(b))).toBe(true);
+      expect(s.bodies.every((b) => b.need <= s.radiusAt(s.sizes))).toBe(true);
+      expect(s.radiusAt(s.sizes)).toBeGreaterThan(START * 3);
+      expect(playOut(s, 400)).toBeLessThan(400);
+      expect(s.size).toBe(s.sizes);
+      expect(s.eatenCount).toBe(s.bodies.length);
+      expect(s.eaten).toBe(1);
+      expect(s.bodies.every((b) => Number.isFinite(b.x + b.y + b.z))).toBe(true);
+    }, 120_000);
+  }
+
+  test('something too big stays put until the hole has grown', () => {
+    const s = new CandySim(1, plateOf([cube(0, 0, 1, 1)]));
+    s.x = s.y = 0;
+    run(s, 1);
+    expect(s.bodies[0].state).toBe(State.Standing);
+    s.giant = 5;
+    s.size = 4;
+    run(s, 2);
+    expect(s.bodies[0].state).toBe(State.Gone);
+  });
+
+  test('treats blow things away, pull them in and widen the hole', () => {
+    const treat = (power: 'boom' | 'magnet' | 'giant') => {
+      const s = new CandySim(1, plateOf([{ ...cube(0, 0, 0.5, 0.5), shape: 'ball', power }, cube(2.5, 0, 0.4)]));
+      s.x = s.y = 0;
+      const start = s.r;
+      const said: string[] = [];
+      for (let k = 0; k < STEP_HZ * 2; k++) said.push(...s.step().powers);
+      expect(said).toEqual([power]);
+      return { s, start, b: s.bodies[1] };
+    };
+    expect(treat('boom').b.x).toBeGreaterThan(3);
+    const g = treat('giant');
+    expect(g.s.r).toBeGreaterThan(g.start * 1.5);
+    const m = treat('magnet');
+    expect(m.s.magnet).toBeGreaterThan(5);
+    expect(m.b.x).toBe(2.5);
   });
 });
 

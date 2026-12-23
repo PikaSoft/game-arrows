@@ -427,7 +427,7 @@ export const HELP: Record<string, Help> = {
     ],
   },
   hole: {
-    goal: 'You are a hole in the ground. Slide under things to swallow them and grow. In Town, have the highest score when the two minutes run out. In Candy there is no clock and no way to lose: just bring everything down.',
+    goal: 'You are a hole in the ground. Slide under things to swallow them and grow. In Town, have the highest score when the two minutes run out. In Candy there is no clock and no way to lose: grow from a pinprick until you can swallow the whole plate.',
     tips: [
       'Press anywhere and drag: the hole goes the way you drag, faster the further you drag. Let go to stop.',
       'Town: things drop in only if they fit. Start with cones, people, hydrants, lamps, bushes and benches; trees, cars, houses and towers come later.',
@@ -437,8 +437,10 @@ export const HELP: Record<string, Help> = {
       'You can swallow a rival whose size number is lower than yours, for 12 points times their size. A red name means they can swallow you.',
       'If you are swallowed you keep your size and score, but lose three seconds. You then blink for three more, when nobody can swallow you and you cannot swallow rivals.',
       'People, cars and vans come back after a while. Buildings and trees do not, so get to the big ones first.',
-      'Candy: slide under the foot of a structure and whatever stood on it comes down. Take out pillars and corners for the biggest falls.',
-      'Candy: the hole grows as you eat, and the ring round it fills. Near the end the last pieces slide in by themselves, and a bigger plate follows.',
+      'Candy: start with small sweets. The ring round the hole fills as you eat, and when it is full you grow a size. Candy that has just become small enough lights up.',
+      'Candy: slide under the foot of a structure and whatever stood on it comes down. Take out pillars and corners for the biggest falls, and let big pieces knock over their neighbours.',
+      'Candy: glowing treats have powers. The burst blows everything near it away, the magnet pulls sweets in, and the arrow makes you a giant for a while.',
+      'Candy: there are seven worlds, some bouncy, slippery or with low gravity. At 90% eaten the hole swells up and takes the rest, plate and all.',
       'Candy: your plate is saved, and you start it from the beginning when you come back. The restart button builds it again.',
       'Keys: arrows or W, A, S and D to move, Space or P to pause.',
     ],

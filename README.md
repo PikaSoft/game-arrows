@@ -1904,29 +1904,37 @@ seeded random source, so the same seed and the same controls always give the sam
 
 ### Candy
 
-A plate of candy structures and one hole. Slide under the foot of a tower and it comes
+A plate of candy structures and one small hole. Eat, grow, slide under the foot of a tower and it comes
 down, piece by piece, into the hole. There is no clock, no rivals and no way to lose.
 
 - **Controls** are the same as in Town.
+- **Growing:** the hole starts every plate small (radius 0.75) and grows a size at a time,
+  each 1.28 times as wide as the last. The candy does not grow with it, and the view pulls
+  back more slowly, so what was a wall at the start goes down whole by the end. The ring
+  shows how close the next size is, and candy that has just become small enough lights up.
+  A plate has 6 to 9 sizes. The hole passes harmlessly under anything too big for it.
 - **Collapsing:** every piece stands on the pieces below it. When what is left under it no
-  longer holds up its middle, it falls, and so does whatever stood on it. Falling pieces
-  tumble, pile up, and can knock standing ones loose.
-- **Growing:** the hole swells to 1.7 times its width over a plate, and the next plate starts
-  from there: 10 cm on plate 1, metres by plate 6, kilometres by plate 19, light years after
-  that. The ring round the hole shows how much of the plate is eaten.
-- **Finishing:** at 93% eaten the last pieces slide in by themselves. The next plate then
-  builds itself, without a stop.
-- **Plates** are endless, and the same for everyone. New structures arrive on plates 2, 3, 4,
-  5, 6 and 8: gumdrop tower, candy cane pavilion, gingerbread house, birthday cake,
-  peppermint temple and sugar castle, after the fudge pyramids, wafer stacks and doughnut
-  towers of plate 1. Plates go from about 60 pieces to 640 at plate 19. After that the piece
-  count stays level, so phones keep up, while the mix of structures and the size of the
-  hole carry on.
+  longer holds up its middle, or something hits it hard enough, it comes loose with all that
+  stands on it. Loose pieces are solid: they stack, slide, roll, topple and knock each other
+  over, on the plate and inside the hole.
+- **Treats:** glowing sweets have a power. The burst throws everything near it outwards, the
+  magnet draws in sweets for 8 seconds, and the arrow makes the hole 1.6 times as wide for 8.
+- **Finishing:** at 90% eaten the hole swells until it has taken the rest and the plate too.
+  The next plate opens from there, without a stop.
+- **Worlds:** each plate belongs to one of seven, in turn, with its own colours, structures
+  and physics: Candy Party, Domino Dash (rings of dominoes), Jelly Jungle (bouncy), Frosty
+  Parlour (slippery), Sugar City, Moon Cake (low gravity) and Castle Siege (ringed by walls).
+- **Plates** are endless, and the same for everyone. They go from about 110 pieces to 520 at
+  plate 17, and their biggest candy from 1.7 to 4 times ordinary size. Each time a world
+  comes round its centrepiece changes.
 - **Kept:** the plate you are on and how many pieces you have eaten. A plate left part way
   through starts from the beginning.
 
-Structures are in `src/games/hole/candy/build.ts`. The physics is in `candy/sim.ts`: fixed
-steps, and no cost for pieces that haven't moved yet. `candy/renderer.ts` draws it with WebGL
+Worlds and structures are in `src/games/hole/candy/build.ts`, the rules in `candy/sim.ts` and
+the rigid-body solver in `candy/physics.ts`: fixed steps, up to four contact points per pair,
+solved over four substeps, and no cost for pieces that haven't moved yet. The goals for each
+size count only candy that a hole of that size can surely reach, so no plate can get stuck.
+`candy/renderer.ts` draws it with WebGL
 2 (instanced pieces and one shadow map), the only game here that isn't Canvas 2D. Both modes
 share their steering in `src/games/hole/controls.ts`.
 
