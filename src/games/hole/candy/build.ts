@@ -19,7 +19,7 @@ export const enum Look {
 }
 
 /** What a glowing treat does when it is eaten. */
-export type Power = 'boom' | 'magnet' | 'giant';
+export type Power = 'boom' | 'giant';
 
 export interface Piece {
   shape: Shape;
@@ -397,31 +397,31 @@ export interface World {
 
 export const WORLDS: World[] = [
   {
-    name: 'Candy Party', hint: 'Eat small sweets to grow', gravity: 20, friction: 0.5, bounce: 0.1, around: 'nothing',
+    name: 'Candy Party', hint: 'Eat small sweets to grow', gravity: 40, friction: 0.5, bounce: 0.1, around: 'nothing',
     structures: ['Fudge pyramid', 'Doughnut towers', 'Wafer stack'], plate: '#fff7ef', trim: '#fab8d1', cloth: '#ffc4dc', hole: '#e04d8f',
   },
   {
-    name: 'Domino Dash', hint: 'Pop the glowing sweet to start the dominoes', gravity: 20, friction: 0.4, bounce: 0.05, around: 'dominoes',
+    name: 'Domino Dash', hint: 'Pop the glowing sweet to start the dominoes', gravity: 40, friction: 0.4, bounce: 0.05, around: 'dominoes',
     structures: ['Wafer stack', 'Fudge pyramid', 'Gumdrop tower'], plate: '#fff3c9', trim: '#ffb03a', cloth: '#ff9f6b', hole: '#e8642c',
   },
   {
-    name: 'Jelly Jungle', hint: 'Everything bounces', gravity: 20, friction: 0.45, bounce: 0.72, around: 'nothing',
+    name: 'Jelly Jungle', hint: 'Everything bounces', gravity: 40, friction: 0.45, bounce: 0.72, around: 'nothing',
     structures: ['Jelly tower', 'Lollipop grove', 'Gumdrop tower'], plate: '#e6f9d2', trim: '#7ccf6a', cloth: '#54b98a', hole: '#1f9a62',
   },
   {
-    name: 'Frosty Parlour', hint: 'Slippery! One push goes a long way', gravity: 20, friction: 0.06, bounce: 0.15, around: 'nothing',
+    name: 'Frosty Parlour', hint: 'Slippery! One push goes a long way', gravity: 40, friction: 0.06, bounce: 0.15, around: 'nothing',
     structures: ['Candy cane pavilion', 'Doughnut towers', 'Peppermint temple'], plate: '#eefaff', trim: '#8fd6f5', cloth: '#7fb9ec', hole: '#2f7fd6',
   },
   {
-    name: 'Sugar City', hint: 'Bring down the skyline', gravity: 20, friction: 0.5, bounce: 0.08, around: 'nothing',
+    name: 'Sugar City', hint: 'Bring down the skyline', gravity: 40, friction: 0.5, bounce: 0.08, around: 'nothing',
     structures: ['Sweet skyscraper', 'Gumball rack', 'Gingerbread house'], plate: '#e9e4f5', trim: '#ffd650', cloth: '#6e6aa8', hole: '#4c3fb0',
   },
   {
-    name: 'Moon Cake', hint: 'Low gravity: watch it float', gravity: 7, friction: 0.4, bounce: 0.35, around: 'nothing',
+    name: 'Moon Cake', hint: 'Low gravity: watch it float', gravity: 16, friction: 0.4, bounce: 0.35, around: 'nothing',
     structures: ['Birthday cake', 'Lollipop grove', 'Jelly tower'], plate: '#d9d3f7', trim: '#a981f0', cloth: '#322a5e', hole: '#7b3fd0',
   },
   {
-    name: 'Castle Siege', hint: 'Break through the walls', gravity: 20, friction: 0.5, bounce: 0.05, around: 'walls',
+    name: 'Castle Siege', hint: 'Break through the walls', gravity: 40, friction: 0.5, bounce: 0.05, around: 'walls',
     structures: ['Sugar castle', 'Gumdrop tower', 'Peppermint temple'], plate: '#fdeadb', trim: '#e0705f', cloth: '#b5495b', hole: '#a32246',
   },
 ];
@@ -508,7 +508,7 @@ export function buildPlate(stage: number): Plate {
   }
 
   const treat = (power: Power, x: number, y: number) => {
-    const color = power === 'boom' ? RED : power === 'magnet' ? SKY : YELLOW;
+    const color = power === 'boom' ? RED : YELLOW;
     pieces.push({ shape: 'ball', x, y, z: 0.5, hx: 0.5, hy: 0.5, hz: 0.5, yaw: 0, look: Look.Special, color, power });
     spots.push({ x, y, r: 0.6 });
   };
@@ -544,7 +544,7 @@ export function buildPlate(stage: number): Plate {
       return;
     }
   };
-  const powers = rng.shuffle<Power>(['boom', 'giant', 'magnet']).slice(0, stage < 2 ? 1 : stage < 5 ? 2 : 3);
+  const powers = rng.shuffle<Power>(['boom', 'giant']).slice(0, stage < 2 ? 1 : 2);
   for (const power of powers) scatter(0.6, (x, y) => treat(power, x, y));
   for (let i = 0; i < loose && pieces.length < MAX_PIECES; i++) {
     const h = (0.3 + rng.next() * 0.15) * (i % 3 === 2 ? 1 + rng.next() * (big - 1) : 1);

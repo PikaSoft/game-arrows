@@ -1,4 +1,5 @@
 import { Look, Piece, Plate, Power, START, buildPlate, needOf } from './build';
+import { Lean, lean } from './balance';
 import { DT, EDGE_ID, GROUND_ID, RIM_ID, STILL, Solid, Solver, WALL, WALL_ID, gapTo, hit, out, setMatrix, touch } from './physics';
 
 /**
@@ -6,9 +7,10 @@ import { DT, EDGE_ID, GROUND_ID, RIM_ID, STILL, Solid, Solver, WALL, WALL_ID, ga
  * a size at a time, while the candy stays the size it is: what was a wall at the start goes
  * down whole by the end.
  *
- * Standing pieces cost nothing: each knows which pieces it stands on, and is let go, with
- * everything above it, when what is left no longer holds its middle up or something hits it
- * hard enough. From then on it is a body in physics.ts until it lies still.
+ * Standing pieces cost nothing: each knows which pieces it stands on, and is let go when what
+ * is left no longer holds its middle up or something hits it hard enough. A structure is also
+ * weighed as a whole, and tips over in one piece when its centre of gravity is no longer over
+ * its footing. From then on its pieces are bodies in physics.ts until they lie still.
  */
 export const STEP_HZ = 60;
 /** Each size is this much wider than the last. */
@@ -24,20 +26,28 @@ const FIRST_GOAL = 1.8;
 /** Loose pieces this close to the rim are drawn in. */
 const PULL_REACH = 0.8;
 const PULL = 6;
-const MAGNET_REACH = 7;
-const MAGNET_PULL = 30;
-/** Seconds that a treat's power lasts. */
-export const POWER_TIME = 8;
+/** Seconds that the hole stays a giant. */
+export const GIANT_TIME = 8;
 /** Once this much is eaten, the hole swells up and takes the rest, plate and all. */
 export const FINISH_AT = 0.9;
 /** Longest that takes, in seconds. */
 const FINISH_TIME = 3.2;
+/** Pull on pieces over the hole, whatever the world's gravity: they drop like stones. */
+const DROP = 70;
 /** Steps a loose piece can lie across the hole before it is tipped in. */
-const SNAG_STEPS = 24;
+const SNAG_STEPS = 8;
+/** How hard a structure starts to tip, against the pace it would fall at by itself. */
+const TIP = 0.4;
+/** How far a structure leans, in radians, before it comes apart by itself. */
+const BREAK_AT = 0.95;
+/** Steps between weighing a structure that the hole is under. */
+const WEIGH_EVERY = 4;
+/** Steps that undermined pieces hang on before they drop. */
+const HANG = 8;
 /** The hole gets wider further down, so nothing jams in it. */
 export const FLARE = 0.25;
 /** Steps on its way down before a piece stops touching the others, in case it is stuck. */
-const STUCK_STEPS = 75;
+const STUCK_STEPS = 30;
 
 export const enum State {
   /** Part of a structure, never moved. */
@@ -45,6 +55,8 @@ export const enum State {
   Loose,
   /** Was loose, now lying still. */
   Resting,
+  /** Part of a structure that is going over in one piece. */
+  Tipping,
   /** In the hole, on its way down. */
   Falling,
   Gone,
@@ -61,13 +73,20 @@ export interface Body extends Solid {
   worth: number;
   under: number[];
   over: number[];
+  /** Every piece it touches, at the sides too: they stick together until something gives. */
+  near: number[];
+  /** Which structure it belongs to. */
+  part: number;
+  /** Steps until it drops, once what it stood on has gone from under it, or -1. */
+  due: number;
   /** Steps it has been still, loose, lying across the hole, and falling down it. */
   still: number;
   age: number;
   snag: number;
   fall: number;
-  /** Touching something that is still on the move. */
-  stirred: boolean;
+  /** Lying on the plate, and the pieces it is lying on. */
+  grounded: boolean;
+  on: number[];
 }
 
 export interface CandyEvents {
@@ -81,6 +100,23 @@ export interface CandyEvents {
   /** The hole began to swell over the whole plate. */
   finishing: boolean;
   cleared: boolean;
+}
+
+/** A structure on its way over: a rigid body turning about the edge it stood on. */
+interface Topple {
+  /** Each piece with where it was, as seen from the edge, and how it was turned. */
+  pieces: { b: Body; x: number; y: number; z: number; q: [number, number, number, number] }[];
+  /** The edge, and the way it falls. */
+  x: number;
+  y: number;
+  z: number;
+  dx: number;
+  dy: number;
+  angle: number;
+  spin: number;
+  /** Lean of its centre of gravity at the start, and how fast its weight turns it. */
+  from: number;
+  pull: number;
 }
 const quiet = (): CandyEvents => ({ eaten: [], broke: 0, grew: false, powers: [], finishing: false, cleared: false });
 
@@ -98,7 +134,7 @@ function bodyFrom(p: Piece, id: number, bounce: number): Body {
     x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, q: [0, 0, Math.sin(p.yaw / 2), Math.cos(p.yaw / 2)], m: new Float64Array(9),
     wx: 0, wy: 0, wz: 0, mass, inv: [1 / (mass * (box ? about(hy, hz) : across)), 1 / (mass * (box ? about(hx, hz) : across)), 1 / (mass * (box ? about(hx, hy) : round))],
     reach: shape === 'ball' ? hx : box ? Math.hypot(hx, hy, hz) : Math.hypot(hx, hz), bounce: p.look === Look.Jelly ? Math.max(bounce, 0.6) : bounce, slot: STILL,
-    need: needOf(p), worth: Math.pow(needOf(p), 1.5), under: [], over: [], still: 0, age: 0, snag: 0, fall: 0, stirred: false,
+    need: needOf(p), worth: Math.pow(needOf(p), 1.5), under: [], over: [], near: [], part: -1, due: -1, still: 0, age: 0, snag: 0, fall: 0, grounded: false, on: [],
   };
   setMatrix(b);
   return b;
@@ -126,8 +162,7 @@ export class CandySim {
   eatenCount = 0;
   finishing = false;
   over = false;
-  /** Seconds left of each lasting power. */
-  magnet = 0;
+  /** Seconds left as a giant. */
   giant = 0;
   /** What must be eaten to get past each size. */
   readonly goals: number[] = [];
@@ -137,6 +172,11 @@ export class CandySim {
   private total = 0;
   private finishFor = 0;
   private events: CandyEvents = quiet();
+  /** Each structure's pieces, and the structures that have to be weighed. */
+  private parts: Body[][] = [];
+  private shaken = new Set<number>();
+  private steps = 0;
+  private topples: Topple[] = [];
   private solver: Solver;
 
   constructor(readonly stage: number, plate: Plate = buildPlate(stage)) {
@@ -153,6 +193,24 @@ export class CandySim {
         a.under.push(b.id);
         b.over.push(a.id);
       }
+    }
+    for (const a of this.bodies) {
+      for (const b of this.bodies) {
+        const gap = a.reach + b.reach;
+        if (b.id <= a.id || (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2 > gap * gap || !touch(a, b)) continue;
+        a.near.push(b.id);
+        b.near.push(a.id);
+      }
+    }
+    for (const first of this.bodies) {
+      if (first.part >= 0) continue;
+      const part: Body[] = [first];
+      first.part = this.parts.length;
+      for (const b of part) for (const i of b.near) if (this.bodies[i].part < 0) {
+        this.bodies[i].part = first.part;
+        part.push(this.bodies[i]);
+      }
+      this.parts.push(part);
     }
     // Every goal counts only candy that a hole of that size can surely get at, so no plate can
     // get stuck: pieces that fit, standing on nothing but pieces that fit.
@@ -202,14 +260,16 @@ export class CandySim {
     this.my = dy / len;
   }
 
-  /** True when what is under a standing piece still holds up its middle. */
-  held(a: Body): boolean {
-    let [u0, u1, v0, v1] = [9, -9, 9, -9];
+  /**
+   * Where a standing piece is held up: for each foot that has something under it, its place on
+   * the underside, its place on the plate, and the piece below (-1 for the plate).
+   */
+  private footing(a: Body): number[] {
+    const out: number[] = [];
     const ground = a.z - a.hz < 0.02;
     // The hole passes under anything too big for it.
-    if (ground && !this.fits(a)) return true;
-    // Something long can't bridge the hole once the hole is under its middle.
-    if (ground && (a.x - this.x) ** 2 + (a.y - this.y) ** 2 < (this.r * 0.6) ** 2) return false;
+    const solid = ground && !this.fits(a);
+    const below = a.under.filter((i) => this.bodies[i].state === State.Standing);
     for (const fu of FEET) {
       for (const fv of FEET) {
         if (a.shape !== 'box' && fu * fu + fv * fv > 1) continue;
@@ -217,42 +277,60 @@ export class CandySim {
         const ly = fv * a.hy;
         const px = a.x + a.m[0] * lx + a.m[1] * ly;
         const py = a.y + a.m[3] * lx + a.m[4] * ly;
-        let ok = false;
-        if (ground) ok = (px - this.x) ** 2 + (py - this.y) ** 2 > this.r * this.r;
-        else {
-          for (const i of a.under) {
-            const b = this.bodies[i];
-            if (b.state !== State.Standing) continue;
-            const dx = px - b.x;
-            const dy = py - b.y;
-            const u = b.m[0] * dx + b.m[3] * dy;
-            const v = b.m[1] * dx + b.m[4] * dy;
-            if (b.shape === 'box' ? Math.abs(u) <= b.hx + 0.03 && Math.abs(v) <= b.hy + 0.03 : u * u + v * v <= (b.hx + 0.03) ** 2) {
-              ok = true;
-              break;
-            }
+        if (ground) {
+          if (solid || (px - this.x) ** 2 + (py - this.y) ** 2 > this.r * this.r) out.push(fu, fv, px, py, -1);
+          continue;
+        }
+        for (const i of below) {
+          const b = this.bodies[i];
+          const dx = px - b.x;
+          const dy = py - b.y;
+          const u = b.m[0] * dx + b.m[3] * dy;
+          const v = b.m[1] * dx + b.m[4] * dy;
+          if (b.shape === 'box' ? Math.abs(u) <= b.hx + 0.03 && Math.abs(v) <= b.hy + 0.03 : u * u + v * v <= (b.hx + 0.03) ** 2) {
+            out.push(fu, fv, px, py, i);
+            break;
           }
         }
-        if (!ok) continue;
-        u0 = Math.min(u0, fu);
-        u1 = Math.max(u1, fu);
-        v0 = Math.min(v0, fv);
-        v1 = Math.max(v1, fv);
       }
+    }
+    return out;
+  }
+
+  /** True when what is under a standing piece still holds up its middle. */
+  held(a: Body): boolean {
+    const f = this.footing(a);
+    // Something long can't bridge the hole once the hole is under its middle.
+    if (a.z - a.hz < 0.02 && this.fits(a) && (a.x - this.x) ** 2 + (a.y - this.y) ** 2 < (this.r * 0.6) ** 2) return false;
+    let [u0, u1, v0, v1] = [9, -9, 9, -9];
+    for (let i = 0; i < f.length; i += 5) {
+      u0 = Math.min(u0, f[i]);
+      u1 = Math.max(u1, f[i]);
+      v0 = Math.min(v0, f[i + 1]);
+      v1 = Math.max(v1, f[i + 1]);
     }
     return u0 <= 0 && u1 >= 0 && v0 <= 0 && v1 >= 0;
   }
 
-  /** Let a piece go, with everything that stands or lies on it. */
-  loosen(first: Body): void {
+  /**
+   * Let a piece go, with whatever stood or lay on it and has nothing else to hold it. When it
+   * was undermined, what stood on it hangs on for a moment, so that a structure that is about
+   * to tip goes over whole instead of dropping out from the bottom.
+   */
+  loosen(first: Body, undermined = false): void {
     const todo = [first];
     while (todo.length) {
       const b = todo.pop()!;
-      if (b.state !== State.Standing && b.state !== State.Resting) continue;
-      if (b.state === State.Standing) this.events.broke++;
+      if (!this.atRest(b)) continue;
+      if (b.state === State.Standing) {
+        this.events.broke++;
+        this.shaken.add(b.part);
+      }
       b.state = State.Loose;
       b.still = b.age = b.snag = 0;
-      for (const i of b.over) if (this.bodies[i].state === State.Standing) todo.push(this.bodies[i]);
+      b.due = -1;
+      // Undermined, what stood on it hangs on a moment: `sag` lets it go if it has to.
+      if (!undermined) for (const i of b.over) if (this.bodies[i].state === State.Standing && !this.kept(this.bodies[i])) todo.push(this.bodies[i]);
       for (const o of this.bodies) {
         if (o.state !== State.Resting || o.z < b.z) continue;
         const gap = o.reach + b.reach;
@@ -261,28 +339,175 @@ export class CandySim {
     }
   }
 
+  /** Held up from below, or stuck to a neighbour that is. An overhang is never wider than that. */
+  private kept(a: Body): boolean {
+    if (this.held(a)) return true;
+    return a.near.some((i) => {
+      const b = this.bodies[i];
+      return b.state === State.Standing && Math.abs(b.z - a.z) < 0.02 && this.held(b);
+    });
+  }
+
+  /** Mark the pieces of a structure that have lost their hold, to drop if it doesn't tip first. */
+  private sag(part: number): void {
+    for (const b of this.parts[part]) if (b.state === State.Standing && b.due < 0 && b.z - b.hz >= 0.02 && !this.kept(b)) b.due = HANG;
+  }
+
+  /**
+   * Weigh a whole structure. At each level, everything from there up has one centre of gravity,
+   * which must be over the feet it stands on at that level. If it isn't, all of it tips over
+   * together, about the edge of what still holds it. Returns whether anything tipped.
+   */
+  weigh(part: number): boolean {
+    const all = this.parts[part].filter((b) => b.state === State.Standing);
+    const feet = new Map(all.map((b) => [b.id, this.footing(b)]));
+    const base = (b: Body) => Math.round((b.z - b.hz) * 50) / 50;
+    const levels = [...new Set(all.map(base))].sort((a, b) => a - b);
+    for (const level of levels) {
+      const above = new Set(all.filter((b) => base(b) >= level).map((b) => b.id));
+      // What is left may be in several pieces that no longer hold each other up.
+      while (above.size) {
+        const group: Body[] = [];
+        const todo = [above.values().next().value as number];
+        above.delete(todo[0]);
+        while (todo.length) {
+          const b = this.bodies[todo.pop()!];
+          group.push(b);
+          for (const i of b.near) if (above.delete(i)) todo.push(i);
+        }
+        const inside = new Set(group.map((b) => b.id));
+        const pts: number[] = [];
+        let [x, y, z, mass] = [0, 0, 0, 0];
+        for (const b of group) {
+          const w = b.hx * b.hy * b.hz;
+          x += b.x * w;
+          y += b.y * w;
+          z += b.z * w;
+          mass += w;
+          const f = feet.get(b.id)!;
+          for (let i = 0; i < f.length; i += 5) if (f[i + 4] < 0 || !inside.has(f[i + 4])) pts.push(f[i + 2], f[i + 3]);
+        }
+        const l = lean(x / mass, y / mass, pts);
+        if (l.off < 0.03) continue;
+        this.tip(group, l, x / mass, y / mass, z / mass - level, level);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Start a group of pieces going over together. Anything with no footing at all just drops. */
+  private tip(group: Body[], l: Lean, x: number, y: number, tall: number, level: number): void {
+    if (l.off === Infinity || group.length < 2) {
+      for (const b of group) this.loosen(b);
+      return;
+    }
+    const [dx, dy] = [(x - l.x) / l.off, (y - l.y) / l.off];
+    let [mass, inertia] = [0, 0];
+    for (const b of group) {
+      const w = b.hx * b.hy * b.hz;
+      mass += w;
+      inertia += w * (((b.x - l.x) * dx + (b.y - l.y) * dy) ** 2 + (b.z - level) ** 2 + (b.reach * b.reach) / 4);
+      b.state = State.Tipping;
+      b.due = -1;
+      this.events.broke++;
+      this.shaken.add(b.part);
+    }
+    const { gravity } = this.plate.world;
+    this.topples.push({
+      pieces: group.map((b) => ({ b, x: b.x - l.x, y: b.y - l.y, z: b.z - level, q: [...b.q] })),
+      x: l.x, y: l.y, z: level, dx, dy, angle: 0, spin: TIP * Math.sqrt(gravity / Math.max(0.8, tall)),
+      from: Math.atan2(l.off, tall), pull: (gravity * Math.hypot(l.off, tall) * mass) / inertia,
+    });
+  }
+
+  /** Swing a structure further over. False when it has hit something or leant too far. */
+  private topple(t: Topple): boolean {
+    t.spin += t.pull * Math.sin(t.from + t.angle) * DT;
+    t.angle += t.spin * DT;
+    const [c, s] = [Math.cos(t.angle), Math.sin(t.angle)];
+    const [hc, hs] = [Math.cos(t.angle / 2), Math.sin(t.angle / 2)];
+    const [ax, ay] = [-t.dy, t.dx];
+    let whole = t.angle < BREAK_AT;
+    for (const { b, x, y, z, q } of t.pieces) {
+      if (b.state !== State.Tipping) continue;
+      const out = x * t.dx + y * t.dy;
+      const now = out * c + z * s;
+      const up = z * c - out * s;
+      b.x = t.x + x + t.dx * (now - out);
+      b.y = t.y + y + t.dy * (now - out);
+      b.z = t.z + up;
+      const [i, j] = [ax * hs, ay * hs];
+      b.q = [hc * q[0] + i * q[3] + j * q[2], hc * q[1] + j * q[3] - i * q[2], hc * q[2] + i * q[1] - j * q[0], hc * q[3] - i * q[0] - j * q[1]];
+      setMatrix(b);
+      b.vx = t.dx * t.spin * up;
+      b.vy = t.dy * t.spin * up;
+      b.vz = -t.spin * now;
+      [b.wx, b.wy, b.wz] = [ax * t.spin, ay * t.spin, 0];
+      // The part that is already in the hole carries on down by itself.
+      const inHole = this.fits(b) && Math.hypot(b.x - this.x, b.y - this.y) < this.r;
+      if (inHole && b.z < b.hz * 0.5) this.free(b);
+      else if (whole && !inHole && this.lowest(b) < -0.15) whole = false;
+      else if (whole) whole = !this.bodies.some((o) => o.part !== b.part && this.atRest(o) && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 + (o.z - b.z) ** 2 < (o.reach + b.reach) ** 2 && touch(b, o));
+    }
+    return whole;
+  }
+
+  private free(b: Body): void {
+    b.state = State.Loose;
+    b.still = b.age = b.snag = 0;
+  }
+
+  /** Let a toppling structure come apart, each piece going on the way it was. */
+  private shatter(t: Topple): void {
+    for (const { b } of t.pieces) if (b.state === State.Tipping) this.free(b);
+  }
+
+  private lowest(b: Body): number {
+    const m = b.m;
+    if (b.shape === 'box') return b.z - Math.abs(m[6]) * b.hx - Math.abs(m[7]) * b.hy - Math.abs(m[8]) * b.hz;
+    return b.z - (b.shape === 'ball' ? b.hx : Math.abs(m[8]) * b.hz + b.round * Math.sqrt(Math.max(0, 1 - m[8] * m[8])));
+  }
+
   step(): CandyEvents {
     const ev = (this.events = quiet());
     if (this.over) return ev;
     this.moveHole();
+    const weigh = this.steps++ % WEIGH_EVERY === 0;
 
     for (const b of this.bodies) {
       if (b.state === State.Standing) {
         const near = b.z - b.hz < 0.02 && (b.x - this.x) ** 2 + (b.y - this.y) ** 2 < (this.r + b.reach) ** 2;
-        if (near && !this.held(b)) this.loosen(b);
+        if (near && weigh && this.fits(b)) this.shaken.add(b.part);
+        if (near && !this.held(b)) this.loosen(b, true);
+        else if (b.due >= 0 && b.due-- === 0 && !this.kept(b)) this.loosen(b);
       } else if (b.state === State.Resting) {
-        if (b.z < b.reach + 0.1 && this.fits(b) && (b.x - this.x) ** 2 + (b.y - this.y) ** 2 < (this.r + b.reach * 0.8) ** 2) this.loosen(b);
+        // Never left hanging: it goes as soon as anything it was lying on has gone.
+        if (!b.grounded && b.on.some((i) => !this.atRest(this.bodies[i]))) this.loosen(b);
+        else if (b.z < b.reach + 0.1 && this.fits(b) && (b.x - this.x) ** 2 + (b.y - this.y) ** 2 < (this.r + b.reach * 0.8) ** 2) this.loosen(b);
       }
     }
-    if (this.magnet > 0) for (const b of this.bodies) if (b.state === State.Resting && this.fits(b) && Math.hypot(b.x - this.x, b.y - this.y) < this.r + MAGNET_REACH) this.loosen(b);
+
+    // Tipping one level can leave the rest out of balance, so weigh again until it stands.
+    const shaken = [...this.shaken];
+    this.shaken.clear();
+    for (const part of shaken) {
+      while (this.weigh(part));
+      this.sag(part);
+    }
+    this.shaken.clear();
+    this.topples = this.topples.filter((t) => {
+      if (this.topple(t) && !this.finishing) return true;
+      this.shatter(t);
+      return false;
+    });
 
     const { solver } = this;
     solver.begin(this.vx, this.vy);
     for (const b of this.bodies) {
       if (b.state !== State.Loose && b.state !== State.Falling) continue;
       this.pull(b);
-      b.stirred = false;
-      solver.add(b);
+      this.admit(b);
     }
     // Knocking a standing piece loose adds it to the end of the list, so it is met here too.
     for (let i = 2; i < solver.moving.length; i++) {
@@ -311,6 +536,18 @@ export class CandySim {
     return ev;
   }
 
+  private atRest(b: Body): boolean {
+    return b.state === State.Standing || b.state === State.Resting;
+  }
+
+  /** Let the solver move a body this step. Over the hole it is in free fall. */
+  private admit(b: Body): void {
+    b.grounded = false;
+    b.on.length = 0;
+    const over = b.state === State.Falling || (this.fits(b) && b.z < b.reach * 2 + 0.5 && Math.hypot(b.x - this.x, b.y - this.y) < this.r * 0.8);
+    this.solver.add(b, over ? DROP : undefined);
+  }
+
   private moveHole(): void {
     const speed = 6.5 + this.r * 1.2;
     const [ox, oy] = [this.x, this.y];
@@ -331,7 +568,6 @@ export class CandySim {
       this.size++;
       this.events.grew = true;
     }
-    this.magnet = Math.max(0, this.magnet - DT);
     this.giant = Math.max(0, this.giant - DT);
     if (this.finishing) {
       // The grand finale: faster and faster, until the plate is all hole.
@@ -353,13 +589,14 @@ export class CandySim {
     this.events.eaten.push(b);
     if (!b.power) return;
     this.events.powers.push(b.power);
-    if (b.power === 'magnet') this.magnet = POWER_TIME;
-    else if (b.power === 'giant') this.giant = POWER_TIME;
+    if (b.power === 'giant') this.giant = GIANT_TIME;
     else this.blast(this.x, this.y, this.r + 5);
   }
 
   /** Throw everything within reach outwards and up. */
   private blast(x: number, y: number, reach: number): void {
+    for (const t of this.topples) this.shatter(t);
+    this.topples = [];
     const near = this.bodies.filter((b) => b.state < State.Falling && Math.hypot(b.x - x, b.y - y, b.z) < reach + b.reach);
     for (const b of near) {
       this.loosen(b);
@@ -375,15 +612,14 @@ export class CandySim {
     }
   }
 
-  /** The hole draws in loose pieces near its rim. With a magnet it reaches much further. */
+  /** The hole draws in loose pieces near its rim. */
   private pull(b: Body): void {
     if (b.state !== State.Loose || !this.fits(b)) return;
     const dx = this.x - b.x;
     const dy = this.y - b.y;
     const d = Math.hypot(dx, dy) || 1e-6;
-    const strong = this.magnet > 0 && d < this.r + MAGNET_REACH;
-    if (!strong && (d > this.r + PULL_REACH || b.z > b.reach + 1)) return;
-    const a = (strong ? MAGNET_PULL : PULL) * DT;
+    if (d > this.r + PULL_REACH || b.z > b.reach + 1) return;
+    const a = PULL * DT;
     b.vx += (dx / d) * a;
     b.vy += (dy / d) * a;
   }
@@ -415,7 +651,9 @@ export class CandySim {
     // Something that jitters for a long while is stopped too.
     if (slow < 0.05 || (b.age > 360 && slow < 0.4)) b.still++;
     else b.still = 0;
-    if (b.still > 20 && (!b.stirred || b.still > 90) && !(this.fits(b) && d < this.r + b.reach * 0.8) && !this.finishing) {
+    // Only on something that is itself at rest, so heaps settle from the bottom up.
+    const footed = b.grounded || (b.on.length > 0 && b.on.every((i) => this.atRest(this.bodies[i])));
+    if (b.still > 20 && footed && !(this.fits(b) && d < this.r + b.reach * 0.8) && !this.finishing) {
       b.state = State.Resting;
       b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0;
     }
@@ -444,14 +682,12 @@ export class CandySim {
         if (wedged || this.knocks(a, b)) {
           this.loosen(b);
           for (const o of bodies) if (o.state === State.Loose && !o.slot) {
-            o.stirred = false;
-            solver.add(o);
+            this.admit(o);
           }
         }
-      } else {
-        if (b.still < 8) a.stirred = true;
-        if (a.still < 8) b.stirred = true;
       }
+      if (hit.nz > 0.2) a.on.push(b.id);
+      else if (hit.nz < -0.2 && b.slot) b.on.push(a.id);
       const slick = a.state === State.Falling || b.state === State.Falling ? 0.05 : friction;
       for (let k = 0; k < hit.n; k++) {
         solver.contact(a, b.slot, b.slot ? b : null, b.id, hit.x[k], hit.y[k], hit.z[k], hit.nx, hit.ny, hit.nz, hit.sep[k], slick, Math.max(a.bounce, b.bounce));
@@ -484,7 +720,7 @@ export class CandySim {
       const [nx, ny] = [-b.x / far, -b.y / far];
       solver.contact(b, STILL, null, EDGE_ID, b.x - nx * b.reach * 0.7, b.y - ny * b.reach * 0.7, b.z, nx, ny, 0, lim - far - b.reach * 0.7, 0.1, 0.3);
     }
-    if (b.z > b.reach + 0.05) return;
+    if (b.z > b.reach + 0.05 + Math.max(0, -b.vz * DT * 1.3)) return;
     const m = b.m;
     const dHole = Math.hypot(b.x - this.x, b.y - this.y);
     const open = (b.state === State.Falling || this.fits(b)) && dHole < this.r * (1 + FLARE) + b.reach + 1;
@@ -515,7 +751,8 @@ export class CandySim {
   }
 
   private corner(b: Body, x: number, y: number, z: number, open: boolean, friction: number, wall: number): void {
-    if (z > 0.04) return;
+    // Look one step ahead, so that fast pieces land on the plate and not in it.
+    if (z > 0.04 + Math.max(0, -b.vz * DT * 1.3)) return;
     if (open) {
       const dx = this.x - x;
       const dy = this.y - y;
@@ -531,6 +768,7 @@ export class CandySim {
       if (z < -0.02 && into <= -0.04) return;
       if (b.state === State.Falling) return;
     }
+    if (z < 0.05) b.grounded = true;
     this.solver.contact(b, STILL, null, GROUND_ID, x, y, z, 0, 0, 1, z, friction, b.bounce);
   }
 

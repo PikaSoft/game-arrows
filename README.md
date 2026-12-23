@@ -1913,12 +1913,16 @@ down, piece by piece, into the hole. There is no clock, no rivals and no way to 
   back more slowly, so what was a wall at the start goes down whole by the end. The ring
   shows how close the next size is, and candy that has just become small enough lights up.
   A plate has 6 to 9 sizes. The hole passes harmlessly under anything too big for it.
-- **Collapsing:** every piece stands on the pieces below it. When what is left under it no
-  longer holds up its middle, or something hits it hard enough, it comes loose with all that
-  stands on it. Loose pieces are solid: they stack, slide, roll, topple and knock each other
+- **Collapsing:** touching pieces stick together, and a structure is weighed as a whole. It
+  stands while its centre of gravity, at every level, is over what is left of its footing
+  there. Past that it tips over in one piece, about the edge of that footing, and comes apart
+  when it hits something or leans too far. Pieces with nothing left to hold them drop out, and
+  a hard enough knock breaks pieces loose. Loose pieces are solid: they stack, slide, roll, topple and knock each other
   over, on the plate and inside the hole.
-- **Treats:** glowing sweets have a power. The burst throws everything near it outwards, the
-  magnet draws in sweets for 8 seconds, and the arrow makes the hole 1.6 times as wide for 8.
+  A piece at rest falls as soon as what it lies on goes, and over the hole everything drops
+  in free fall, whatever the world's gravity.
+- **Treats:** glowing sweets have a power. The burst throws everything near it outwards, and
+  the arrow makes the hole 1.6 times as wide for 8 seconds.
 - **Finishing:** at 90% eaten the hole swells until it has taken the rest and the plate too.
   The next plate opens from there, without a stop.
 - **Worlds:** each plate belongs to one of seven, in turn, with its own colours, structures

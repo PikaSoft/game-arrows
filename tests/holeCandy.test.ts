@@ -26,6 +26,7 @@ function overlap(bodies: Body[]): number {
 function playOut(s: CandySim, limit: number): number {
   const skip = new Map<number, number>();
   let [at, since] = [-1, 0];
+  let hung = new Set<number>();
   for (let k = 0; k < limit * STEP_HZ; k++) {
     let best = Infinity;
     let next = -1;
@@ -41,6 +42,12 @@ function playOut(s: CandySim, limit: number): number {
     // Out of reach on top of something: try another for a while.
     else if (k - since > 120) skip.set(at, k + 600);
     if (s.step().cleared) return k / STEP_HZ;
+    // A step or two may pass between one piece leaving and the next waking.
+    if (k % 15 === 0) {
+      const now = new Set(floating(s).map((b) => b.id));
+      expect([...now].filter((i) => hung.has(i))).toEqual([]);
+      hung = now;
+    }
   }
   return Infinity;
 }
@@ -88,11 +95,14 @@ describe('solid candy', () => {
     run(s, 2);
     for (let k = 0; k < 6; k++) {
       run(s, 1);
-      expect(overlap(pile)).toBeLessThan(0.1);
+      expect(overlap(pile.filter((b) => b.state !== State.Gone))).toBeLessThan(0.1);
     }
-    expect(pile.every((b) => b.state === State.Resting && b.z > 0.3)).toBe(true);
+    // All but the odd ball that rolls off into the hole.
+    const left = pile.filter((b) => b.state !== State.Gone);
+    expect(left.length).toBeGreaterThan(75);
+    expect(left.every((b) => b.state === State.Resting && b.z > 0.3)).toBe(true);
     // A heap, not a puddle.
-    expect(Math.max(...pile.map((b) => b.z))).toBeGreaterThan(1.5);
+    expect(Math.max(...left.map((b) => b.z))).toBeGreaterThan(1.5);
   });
 
   test('a loose stack of ten stays up', () => {
@@ -149,6 +159,82 @@ describe('collapsing', () => {
   });
 });
 
+/** Pieces still in mid-air: with nothing at rest under them, nor stuck to a neighbour that has. */
+function floating(s: CandySim): Body[] {
+  const still = s.bodies.filter((b) => b.state === State.Standing || b.state === State.Resting);
+  const bare = still.filter((b) => {
+    const m = b.m;
+    const tall = b.shape === 'ball' ? b.hx : b.shape === 'box' ? Math.abs(m[6]) * b.hx + Math.abs(m[7]) * b.hy + Math.abs(m[8]) * b.hz : Math.abs(m[8]) * b.hz + b.round * Math.sqrt(Math.max(0, 1 - m[8] ** 2));
+    if (b.z - tall < 0.06) return false;
+    return !still.some((o) => o !== b && Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z) < o.reach + b.reach && touch(b, o) && hit.nz > 0.2);
+  });
+  return bare.filter((b) => b.state === State.Resting || !b.near.some((i) => s.bodies[i].state === State.Standing && !bare.includes(s.bodies[i])));
+}
+
+describe('falling', () => {
+  test('a piece at rest falls when what it lies on goes', () => {
+    const s = new CandySim(1, plateOf([cube(0, 0, 0.4), cube(0, 0, 1.2), cube(0, 0, 2)]));
+    s.loosen(s.bodies[0]);
+    run(s, 2);
+    expect(s.bodies[2].state).toBe(State.Resting);
+    s.bodies[1].state = State.Gone;
+    run(s, 2);
+    expect(s.bodies[2].z).toBeCloseTo(1.2, 1);
+  });
+
+  test('a piece over the hole drops out of sight within half a second, even in low gravity', () => {
+    for (const world of WORLDS) {
+      const s = new CandySim(1, { ...plateOf([cube(0, 0, 0.4)]), world });
+      s.x = s.y = 0;
+      run(s, 0.5);
+      expect(s.bodies[0].state, world.name).toBe(State.Gone);
+    }
+  });
+});
+
+describe('balance', () => {
+  /** Nine columns of ten cubes, and a hole at size 4 with its middle this far to the right. */
+  const tower = (x: number) => {
+    const cubes = Array.from({ length: 90 }, (_, i) => cube(((i % 3) - 1) * 0.8, ((Math.floor(i / 3) % 3) - 1) * 0.8, 0.4 + Math.floor(i / 9) * 0.8));
+    const s = new CandySim(1, plateOf([...cubes, { ...cube(11, 0, 1.4, 1.4) }]));
+    s.size = 4;
+    s.r = s.radiusAt(4);
+    s.x = x;
+    s.y = 0;
+    return s;
+  };
+
+  test('an undercut tower stands while its weight is over what is left of its foot', () => {
+    const s = tower(1.5);
+    run(s, 3);
+    expect(s.eatenCount).toBeGreaterThan(2);
+    expect(s.bodies.slice(9, 90).every((b) => b.state === State.Standing)).toBe(true);
+  });
+
+  test('past that it goes over whole, towards the hole, and quickly', () => {
+    const s = tower(0.9);
+    run(s, 0.3);
+    const top = s.bodies.slice(81, 90);
+    expect(top.every((b) => b.state === State.Tipping)).toBe(true);
+    // Still one body: the corners of the top layer are as far apart as they were.
+    expect(Math.hypot(top[8].x - top[0].x, top[8].y - top[0].y, top[8].z - top[0].z)).toBeCloseTo(1.6 * Math.SQRT2, 3);
+    run(s, 0.7);
+    for (const b of top) {
+      expect(b.x).toBeGreaterThan(5);
+      expect(b.z).toBeLessThan(3.5);
+    }
+  });
+
+  test('every plate is in balance to begin with', () => {
+    for (let n = 1; n <= 30; n++) {
+      const s = new CandySim(n);
+      s.x = 1000;
+      const parts = new Set(s.bodies.map((b) => b.part));
+      for (const p of parts) expect(s.weigh(p), `plate ${n}`).toBe(false);
+    }
+  });
+});
+
 describe('growing', () => {
   for (const n of [1, 2, 3, 4, 5, 6, 7, 11, 17]) {
     test(`plate ${n} can be eaten whole by a hole that starts small`, () => {
@@ -177,8 +263,8 @@ describe('growing', () => {
     expect(s.bodies[0].state).toBe(State.Gone);
   });
 
-  test('treats blow things away, pull them in and widen the hole', () => {
-    const treat = (power: 'boom' | 'magnet' | 'giant') => {
+  test('treats blow things away and widen the hole', () => {
+    const treat = (power: 'boom' | 'giant') => {
       const s = new CandySim(1, plateOf([{ ...cube(0, 0, 0.5, 0.5), shape: 'ball', power }, cube(2.5, 0, 0.4)]));
       s.x = s.y = 0;
       const start = s.r;
@@ -190,9 +276,6 @@ describe('growing', () => {
     expect(treat('boom').b.x).toBeGreaterThan(3);
     const g = treat('giant');
     expect(g.s.r).toBeGreaterThan(g.start * 1.5);
-    const m = treat('magnet');
-    expect(m.s.magnet).toBeGreaterThan(5);
-    expect(m.b.x).toBe(2.5);
   });
 });
 

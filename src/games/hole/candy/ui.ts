@@ -5,8 +5,8 @@ import { CandyProgress, loadCandy, resetCandy, saveCandy } from '../game/storage
 import { CandyRenderer, INTRO } from './renderer';
 import { CandyEvents, CandySim, STEP_HZ, State } from './sim';
 
-/** Most steps run in one frame, so a slow frame cannot snowball. */
-const MAX_STEPS = 4;
+/** Most steps run in one frame: enough to keep real time down to ten frames a second. */
+const MAX_STEPS = 6;
 /** Seconds between clearing a plate and the next one. */
 const NEXT_AFTER = 1.4;
 /** Pops closer together than this climb the scale. */
@@ -15,7 +15,7 @@ const RUN_GAP = 700;
 const CHEERS: [number, string][] = [[15, 'Sweet!'], [40, 'Delicious!'], [80, 'Sugar rush!'], [150, 'Unstoppable!']];
 /** Seconds of sliding about under something too big before the game says so. */
 const TOO_BIG_AFTER = 0.7;
-const POWER_SAYS = { boom: 'Boom!', magnet: 'Magnet!', giant: 'Giant hole!' };
+const POWER_SAYS = { boom: 'Boom!', giant: 'Giant hole!' };
 
 type Phase = 'ready' | 'playing' | 'paused' | 'cleared';
 
@@ -84,7 +84,7 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
     const s = sim;
     if (!s) return;
     $('sub').textContent = `Plate ${s.stage}`;
-    const power = s.magnet > 0 ? ` · Magnet <b>${Math.ceil(s.magnet)}</b>` : s.giant > 0 ? ` · Giant <b>${Math.ceil(s.giant)}</b>` : '';
+    const power = s.giant > 0 ? ` · Giant <b>${Math.ceil(s.giant)}</b>` : '';
     const stats = `Size <b>${s.size}</b> of ${s.sizes} · <b>${Math.floor(s.eaten * 100)}%</b> eaten${power}`;
     if ($('stats').innerHTML !== stats) $('stats').innerHTML = stats;
     $<HTMLButtonElement>('pause').disabled = phase !== 'playing';
