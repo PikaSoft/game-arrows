@@ -17,7 +17,9 @@ const MARGIN = 0.04;
 const SLOP = 0.008;
 /** Fastest that overlapping things are pushed apart. */
 const MAX_PUSH = 5;
-const MAX_FALL = 18;
+/** Fastest fall on to the plate, and down the hole, where there is nothing to land on. */
+const MAX_FALL = 22;
+const MAX_DROP = 45;
 const MAX_RISE = 10;
 const MAX_SLIDE = 16;
 const MAX_SPIN = 14;
@@ -487,7 +489,7 @@ const N = 30;
 const A = 0, B = 1, NX = 2, RA = 5, RB = 8, SEP = 11, MN = 12, T1 = 13, T2 = 16, M1 = 19, M2 = 20, JN = 21, J1 = 22, J2 = 23, FRIC = 24, REST = 25, VN = 26, MOST = 27;
 
 export class Solver {
-  gravity = 20;
+  gravity = 28;
   /** Contacts this step and last, and where each pair's run of contacts starts. */
   private c = new Float64Array(N * 4096);
   private old = new Float64Array(N * 4096);
@@ -500,6 +502,7 @@ export class Solver {
   private d: Float64Array;
   private im: Float64Array;
   private ii: Float64Array;
+  private down: Float64Array;
   readonly moving: (Solid | null)[] = [null, null];
 
   constructor(most: number) {
@@ -507,6 +510,7 @@ export class Solver {
     this.d = new Float64Array((most + 2) * 6);
     this.im = new Float64Array(most + 2);
     this.ii = new Float64Array((most + 2) * 6);
+    this.down = new Float64Array(most + 2);
   }
 
   /** Start a step. The hole's wall moves at (wx, wy). */
@@ -523,9 +527,10 @@ export class Solver {
     this.v[7] = wy;
   }
 
-  /** Let a body move this step. */
-  add(b: Solid): void {
+  /** Let a body move this step, falling with the usual gravity or its own. */
+  add(b: Solid, gravity = this.gravity): void {
     const s = this.moving.length;
+    this.down[s] = gravity;
     b.slot = s;
     this.moving.push(b);
     this.im[s] = 1 / b.mass;
@@ -701,7 +706,7 @@ export class Solver {
     const n = this.moving.length;
     d.fill(0, 0, n * 6);
     for (let sub = 0; sub < SUBSTEPS; sub++) {
-      for (let s = 2; s < n; s++) v[s * 6 + 2] -= this.gravity * H;
+      for (let s = 2; s < n; s++) v[s * 6 + 2] -= this.down[s] * H;
       for (let o = 0; o < this.count * N; o += N) {
         const [jn, j1, j2] = [c[o + JN], c[o + J1], c[o + J2]];
         if (jn) this.both(o, c[o + 2] * jn + c[o + 13] * j1 + c[o + 16] * j2, c[o + 3] * jn + c[o + 14] * j1 + c[o + 17] * j2, c[o + 4] * jn + c[o + 15] * j1 + c[o + 18] * j2);
@@ -728,7 +733,7 @@ export class Solver {
       const drag = fast > MAX_SLIDE ? MAX_SLIDE / fast : 0.997;
       b.vx = v[o] * drag;
       b.vy = v[o + 1] * drag;
-      b.vz = Math.max(-MAX_FALL, Math.min(MAX_RISE, v[o + 2]));
+      b.vz = Math.max(b.z < 0 ? -MAX_DROP : -MAX_FALL, Math.min(MAX_RISE, v[o + 2]));
       b.wx = v[o + 3] * ease;
       b.wy = v[o + 4] * ease;
       b.wz = v[o + 5] * ease;

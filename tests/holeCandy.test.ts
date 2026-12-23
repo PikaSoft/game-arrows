@@ -26,6 +26,7 @@ function overlap(bodies: Body[]): number {
 function playOut(s: CandySim, limit: number): number {
   const skip = new Map<number, number>();
   let [at, since] = [-1, 0];
+  let hung = new Set<number>();
   for (let k = 0; k < limit * STEP_HZ; k++) {
     let best = Infinity;
     let next = -1;
@@ -41,6 +42,12 @@ function playOut(s: CandySim, limit: number): number {
     // Out of reach on top of something: try another for a while.
     else if (k - since > 120) skip.set(at, k + 600);
     if (s.step().cleared) return k / STEP_HZ;
+    // A step or two may pass between one piece leaving and the next waking.
+    if (k % 15 === 0) {
+      const now = new Set(floating(s).map((b) => b.id));
+      expect([...now].filter((i) => hung.has(i))).toEqual([]);
+      hung = now;
+    }
   }
   return Infinity;
 }
@@ -88,11 +95,14 @@ describe('solid candy', () => {
     run(s, 2);
     for (let k = 0; k < 6; k++) {
       run(s, 1);
-      expect(overlap(pile)).toBeLessThan(0.1);
+      expect(overlap(pile.filter((b) => b.state !== State.Gone))).toBeLessThan(0.1);
     }
-    expect(pile.every((b) => b.state === State.Resting && b.z > 0.3)).toBe(true);
+    // All but the odd ball that rolls off into the hole.
+    const left = pile.filter((b) => b.state !== State.Gone);
+    expect(left.length).toBeGreaterThan(75);
+    expect(left.every((b) => b.state === State.Resting && b.z > 0.3)).toBe(true);
     // A heap, not a puddle.
-    expect(Math.max(...pile.map((b) => b.z))).toBeGreaterThan(1.5);
+    expect(Math.max(...left.map((b) => b.z))).toBeGreaterThan(1.5);
   });
 
   test('a loose stack of ten stays up', () => {
@@ -146,6 +156,38 @@ describe('collapsing', () => {
       return JSON.stringify(s.bodies.map((b) => [b.x, b.y, b.z, b.state]));
     };
     expect(go()).toBe(go());
+  });
+});
+
+/** Pieces lying still in mid-air: off the plate, with nothing at rest under them. */
+function floating(s: CandySim): Body[] {
+  const still = s.bodies.filter((b) => b.state === State.Standing || b.state === State.Resting);
+  return still.filter((b) => {
+    const m = b.m;
+    const tall = b.shape === 'ball' ? b.hx : b.shape === 'box' ? Math.abs(m[6]) * b.hx + Math.abs(m[7]) * b.hy + Math.abs(m[8]) * b.hz : Math.abs(m[8]) * b.hz + b.round * Math.sqrt(Math.max(0, 1 - m[8] ** 2));
+    if (b.z - tall < 0.06) return false;
+    return !still.some((o) => o !== b && Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z) < o.reach + b.reach && touch(b, o) && hit.nz > 0.2);
+  });
+}
+
+describe('falling', () => {
+  test('a piece at rest falls when what it lies on goes', () => {
+    const s = new CandySim(1, plateOf([cube(0, 0, 0.4), cube(0, 0, 1.2), cube(0, 0, 2)]));
+    s.loosen(s.bodies[0]);
+    run(s, 2);
+    expect(s.bodies[2].state).toBe(State.Resting);
+    s.bodies[1].state = State.Gone;
+    run(s, 2);
+    expect(s.bodies[2].z).toBeCloseTo(1.2, 1);
+  });
+
+  test('a piece over the hole drops out of sight within half a second, even in low gravity', () => {
+    for (const world of WORLDS) {
+      const s = new CandySim(1, { ...plateOf([cube(0, 0, 0.4)]), world });
+      s.x = s.y = 0;
+      run(s, 0.5);
+      expect(s.bodies[0].state, world.name).toBe(State.Gone);
+    }
   });
 });
 

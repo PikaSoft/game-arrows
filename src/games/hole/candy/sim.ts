@@ -30,12 +30,14 @@ export const GIANT_TIME = 8;
 export const FINISH_AT = 0.9;
 /** Longest that takes, in seconds. */
 const FINISH_TIME = 3.2;
+/** Pull on pieces over the hole, whatever the world's gravity: they drop like stones. */
+const DROP = 70;
 /** Steps a loose piece can lie across the hole before it is tipped in. */
-const SNAG_STEPS = 24;
+const SNAG_STEPS = 8;
 /** The hole gets wider further down, so nothing jams in it. */
 export const FLARE = 0.25;
 /** Steps on its way down before a piece stops touching the others, in case it is stuck. */
-const STUCK_STEPS = 75;
+const STUCK_STEPS = 30;
 
 export const enum State {
   /** Part of a structure, never moved. */
@@ -64,8 +66,9 @@ export interface Body extends Solid {
   age: number;
   snag: number;
   fall: number;
-  /** Touching something that is still on the move. */
-  stirred: boolean;
+  /** Lying on the plate, and the pieces it is lying on. */
+  grounded: boolean;
+  on: number[];
 }
 
 export interface CandyEvents {
@@ -96,7 +99,7 @@ function bodyFrom(p: Piece, id: number, bounce: number): Body {
     x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, q: [0, 0, Math.sin(p.yaw / 2), Math.cos(p.yaw / 2)], m: new Float64Array(9),
     wx: 0, wy: 0, wz: 0, mass, inv: [1 / (mass * (box ? about(hy, hz) : across)), 1 / (mass * (box ? about(hx, hz) : across)), 1 / (mass * (box ? about(hx, hy) : round))],
     reach: shape === 'ball' ? hx : box ? Math.hypot(hx, hy, hz) : Math.hypot(hx, hz), bounce: p.look === Look.Jelly ? Math.max(bounce, 0.6) : bounce, slot: STILL,
-    need: needOf(p), worth: Math.pow(needOf(p), 1.5), under: [], over: [], still: 0, age: 0, snag: 0, fall: 0, stirred: false,
+    need: needOf(p), worth: Math.pow(needOf(p), 1.5), under: [], over: [], still: 0, age: 0, snag: 0, fall: 0, grounded: false, on: [],
   };
   setMatrix(b);
   return b;
@@ -268,7 +271,9 @@ export class CandySim {
         const near = b.z - b.hz < 0.02 && (b.x - this.x) ** 2 + (b.y - this.y) ** 2 < (this.r + b.reach) ** 2;
         if (near && !this.held(b)) this.loosen(b);
       } else if (b.state === State.Resting) {
-        if (b.z < b.reach + 0.1 && this.fits(b) && (b.x - this.x) ** 2 + (b.y - this.y) ** 2 < (this.r + b.reach * 0.8) ** 2) this.loosen(b);
+        // Never left hanging: it goes as soon as anything it was lying on has gone.
+        if (!b.grounded && b.on.some((i) => !this.atRest(this.bodies[i]))) this.loosen(b);
+        else if (b.z < b.reach + 0.1 && this.fits(b) && (b.x - this.x) ** 2 + (b.y - this.y) ** 2 < (this.r + b.reach * 0.8) ** 2) this.loosen(b);
       }
     }
 
@@ -277,8 +282,7 @@ export class CandySim {
     for (const b of this.bodies) {
       if (b.state !== State.Loose && b.state !== State.Falling) continue;
       this.pull(b);
-      b.stirred = false;
-      solver.add(b);
+      this.admit(b);
     }
     // Knocking a standing piece loose adds it to the end of the list, so it is met here too.
     for (let i = 2; i < solver.moving.length; i++) {
@@ -305,6 +309,18 @@ export class CandySim {
       }
     }
     return ev;
+  }
+
+  private atRest(b: Body): boolean {
+    return b.state === State.Standing || b.state === State.Resting;
+  }
+
+  /** Let the solver move a body this step. Over the hole it is in free fall. */
+  private admit(b: Body): void {
+    b.grounded = false;
+    b.on.length = 0;
+    const over = b.state === State.Falling || (this.fits(b) && Math.hypot(b.x - this.x, b.y - this.y) < this.r * 0.8);
+    this.solver.add(b, over ? DROP : undefined);
   }
 
   private moveHole(): void {
@@ -408,7 +424,9 @@ export class CandySim {
     // Something that jitters for a long while is stopped too.
     if (slow < 0.05 || (b.age > 360 && slow < 0.4)) b.still++;
     else b.still = 0;
-    if (b.still > 20 && (!b.stirred || b.still > 90) && !(this.fits(b) && d < this.r + b.reach * 0.8) && !this.finishing) {
+    // Only on something that is itself at rest, so heaps settle from the bottom up.
+    const footed = b.grounded || (b.on.length > 0 && b.on.every((i) => this.atRest(this.bodies[i])));
+    if (b.still > 20 && footed && !(this.fits(b) && d < this.r + b.reach * 0.8) && !this.finishing) {
       b.state = State.Resting;
       b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0;
     }
@@ -437,14 +455,12 @@ export class CandySim {
         if (wedged || this.knocks(a, b)) {
           this.loosen(b);
           for (const o of bodies) if (o.state === State.Loose && !o.slot) {
-            o.stirred = false;
-            solver.add(o);
+            this.admit(o);
           }
         }
-      } else {
-        if (b.still < 8) a.stirred = true;
-        if (a.still < 8) b.stirred = true;
       }
+      if (hit.nz > 0.2) a.on.push(b.id);
+      else if (hit.nz < -0.2 && b.slot) b.on.push(a.id);
       const slick = a.state === State.Falling || b.state === State.Falling ? 0.05 : friction;
       for (let k = 0; k < hit.n; k++) {
         solver.contact(a, b.slot, b.slot ? b : null, b.id, hit.x[k], hit.y[k], hit.z[k], hit.nx, hit.ny, hit.nz, hit.sep[k], slick, Math.max(a.bounce, b.bounce));
@@ -477,7 +493,7 @@ export class CandySim {
       const [nx, ny] = [-b.x / far, -b.y / far];
       solver.contact(b, STILL, null, EDGE_ID, b.x - nx * b.reach * 0.7, b.y - ny * b.reach * 0.7, b.z, nx, ny, 0, lim - far - b.reach * 0.7, 0.1, 0.3);
     }
-    if (b.z > b.reach + 0.05) return;
+    if (b.z > b.reach + 0.05 + Math.max(0, -b.vz * DT * 1.3)) return;
     const m = b.m;
     const dHole = Math.hypot(b.x - this.x, b.y - this.y);
     const open = (b.state === State.Falling || this.fits(b)) && dHole < this.r * (1 + FLARE) + b.reach + 1;
@@ -508,7 +524,8 @@ export class CandySim {
   }
 
   private corner(b: Body, x: number, y: number, z: number, open: boolean, friction: number, wall: number): void {
-    if (z > 0.04) return;
+    // Look one step ahead, so that fast pieces land on the plate and not in it.
+    if (z > 0.04 + Math.max(0, -b.vz * DT * 1.3)) return;
     if (open) {
       const dx = this.x - x;
       const dy = this.y - y;
@@ -524,6 +541,7 @@ export class CandySim {
       if (z < -0.02 && into <= -0.04) return;
       if (b.state === State.Falling) return;
     }
+    if (z < 0.05) b.grounded = true;
     this.solver.contact(b, STILL, null, GROUND_ID, x, y, z, 0, 0, 1, z, friction, b.bounce);
   }
 

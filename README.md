@@ -1917,6 +1917,8 @@ down, piece by piece, into the hole. There is no clock, no rivals and no way to 
   longer holds up its middle, or something hits it hard enough, it comes loose with all that
   stands on it. Loose pieces are solid: they stack, slide, roll, topple and knock each other
   over, on the plate and inside the hole.
+  A piece at rest falls as soon as what it lies on goes, and over the hole everything drops
+  in free fall, whatever the world's gravity.
 - **Treats:** glowing sweets have a power. The burst throws everything near it outwards, and
   the arrow makes the hole 1.6 times as wide for 8 seconds.
 - **Finishing:** at 90% eaten the hole swells until it has taken the rest and the plate too.
