@@ -41,6 +41,7 @@ and art for each one and don't copy a specific existing game.
 | 27 | ~~[Code Breaker](#27-code-breaker)~~ | Guess the code | Logic | Small | **Built** (`src/games/codes/`) |
 | 28 | ~~[Pair Flip](#28-pair-flip)~~ | Memory | Casual | Small | **Built** (`src/games/flip/`) |
 | 29 | ~~[Cage Sums](#29-cage-sums)~~ | Deduction | Logic | Medium | **Built** (`src/games/cages/`) |
+| 30 | ~~[Sweet Swap](#30-sweet-swap)~~ | Match three | Casual | Medium | **Built** (`src/games/sweets/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1262,3 +1263,19 @@ cell. Number pad from Number Place.
 
 **Watch out for.** Single-cell cages give a number away; use at most one or two per
 board.
+
+---
+
+## 30. Sweet Swap
+
+> **Built.** Sweet Swap is in the collection (`src/games/sweets/`, route `#/sweets`). See
+> the Sweet Swap section of the README for how it works.
+
+**Idea.** Swap neighbouring candies to line up three or more. Numbered levels with goals
+and a move limit, plus an endless board.
+
+**Not built yet**
+
+- Frosting that spreads, or candies locked in place.
+- Goals that bring an item down to the bottom of the board.
+- Candies sliding diagonally round frosting.

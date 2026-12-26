@@ -55,6 +55,7 @@ Real-time games pause while it is open.
 | Number Gobble | Gobble every number on the grid that fits the rule, and dodge the Prowlers. Endless. |
 | Rock Blaster | Steer a ship through drifting rocks and blast them into smaller pieces. Endless. |
 | Hungry Hole | Slide a hole round town, swallow everything that fits and outgrow five rivals in two minutes. Or topple candy structures, with no clock. |
+| Sweet Swap | Swap neighbouring candies to line up three or more. Levels with goals, or endless. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -1942,6 +1943,70 @@ size count only candy that a hole of that size can surely reach, so no plate can
 2 (instanced pieces and one shadow map), the only game here that isn't Canvas 2D. Both modes
 share their steering in `src/games/hole/controls.ts`.
 
+## Sweet Swap
+
+A board of candies. Swap two neighbours to line up three or more of the same; they clear,
+the ones above fall and new ones drop in. Play numbered levels, each with a goal and a
+move limit, or an endless board.
+
+### Rules
+
+- **Swapping:** drag a candy towards its neighbour, or tap one and then the other. A swap
+  that lines nothing up slides back and costs no move.
+- **Candies with powers:**
+
+  | Line up | You get | When it clears |
+  | --- | --- | --- |
+  | Four in a line | Striped | Clears a row or a column, the way its stripes run |
+  | An L or T | Wrapped | Clears 3x3, drops, and does it again |
+  | Five in a line | Colour bomb | Swap it with any candy to clear that colour |
+
+- **Combining:** swapping two of these always works. Two striped clear a row and a column,
+  striped and wrapped three of each, two wrapped 5x5. A bomb turns a whole colour striped
+  or wrapped and sets it off, and two bombs clear the board.
+- **Jelly** has one or two coats, and loses one each time its square clears.
+- **Frosting** has one or two layers, and loses one when a line clears beside it or a blast
+  reaches it. It holds up everything above it, so squares below stay empty until it breaks.
+- **Missing squares:** candies fall straight past them.
+- **Points:** 20 a candy and 40 for each power made, coat or layer, times the step of the
+  cascade.
+- **Goals:** a score, a number of candies of some colours, all the jelly, all the frosting,
+  or two of these together.
+- **Stars:** three within par, two within par + 25%, otherwise one. There are 3 hints per
+  level, and each costs a star (never below one).
+- **No swaps left:** in a level the candies are shuffled for free.
+
+### Endless
+
+An 8x8 board with no clock and no move limit. It starts with five colours; a sixth joins at
+10,000 points and a seventh at 30,000. The game ends when no swap is left. The board is
+saved after every move, and the best score is kept.
+
+### Levels
+
+Levels 1 to 6 are tutorials. After that, level N is generated from N as the seed. Each
+column has its own seeded stream of candies, so the same swaps always give the same
+result. Boards grow from 7x7 to 9x9 and goals get bigger over about 40 levels, then vary,
+with an easier one every fifth. Cut-out boards start at level 10.
+
+A bot (`src/games/sweets/core/bot.ts`) plays each level 25 times, up to 60 moves each. It
+takes the swap whose first clear does most for the goals, with some randomness, and never
+looks at what will drop in. Its median is par, and the move limit is par plus some slack.
+If par falls outside 12 to 32 moves, the level is drawn again asking for more or less (up
+to 10 times). The bot's best run is always within the limit, so every level can be won; the
+tests replay that run for levels 1 to 60.
+
+The difficulty label is the share of the bot's runs that miss the limit:
+
+| Label | Runs that miss |
+| --- | --- |
+| Easy | under 5% |
+| Medium | 5% to 14% |
+| Hard | 15% to 29% |
+| Super Hard | 30% or more |
+
+Hover the label in game to see the number.
+
 ## Development
 
 ```bash
@@ -1953,7 +2018,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -1982,6 +2047,7 @@ src/games/stars/       Star Battle: stars and regions in core/layout.ts, search 
 src/games/fruit/       Fruit Drop: physics and rules in core/sim.ts (fixed steps), no levels
 src/games/raiders/     Star Raiders: rules in core/sim.ts (fixed steps), endless waves
 src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps), the town in core/town.ts, candy mode in candy/
+src/games/sweets/      Sweet Swap: squares and falling in core/board.ts, powers in core/specials.ts, a play in core/game.ts, the bot in core/bot.ts
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 
