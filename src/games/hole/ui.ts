@@ -348,6 +348,15 @@ export function createHole(shell: Shell): GameModule {
       resetHole(progress);
       candy.reset();
     },
+    settings: () => ({
+      html: `<div class="setting"><span>Candy finishes by itself</span><button class="switch" role="switch" id="hh-c-autofinish" aria-label="Candy finishes by itself" aria-checked="${candy.progress.autoFinish}"></button></div>`,
+      bind: (card) => {
+        card.querySelector<HTMLButtonElement>('#hh-c-autofinish')!.addEventListener('click', (e) => {
+          candy.setAutoFinish(!candy.progress.autoFinish);
+          (e.currentTarget as HTMLElement).setAttribute('aria-checked', String(candy.progress.autoFinish));
+        });
+      },
+    }),
     modalLocked: () => false,
   };
 }

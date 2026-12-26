@@ -1925,7 +1925,9 @@ down, piece by piece, into the hole. There is no clock, no rivals and no way to 
 - **Treats:** glowing sweets have a power. The burst throws everything near it outwards, and
   the arrow makes the hole 1.6 times as wide for 8 seconds.
 - **Finishing:** at 90% eaten the hole swells until it has taken the rest and the plate too.
-  The next plate opens from there, without a stop.
+  The next plate opens from there, without a stop. Turn off "Candy finishes by itself" in the
+  game's settings to eat every last piece yourself; the HUD then counts the pieces left from
+  90% on. The switch works part way through a plate, and resetting progress leaves it alone.
 - **Worlds:** each plate belongs to one of seven, in turn, with its own colours, structures
   and physics: Candy Party, Domino Dash (rings of dominoes), Jelly Jungle (bouncy), Frosty
   Parlour (slippery), Sugar City, Moon Cake (low gravity) and Castle Siege (ringed by walls).

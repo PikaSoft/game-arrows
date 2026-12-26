@@ -28,7 +28,7 @@ const PULL_REACH = 0.8;
 const PULL = 6;
 /** Seconds that the hole stays a giant. */
 export const GIANT_TIME = 8;
-/** Once this much is eaten, the hole swells up and takes the rest, plate and all. */
+/** Once this much is eaten, the hole swells up and takes the rest, plate and all (see `autoFinish`). */
 export const FINISH_AT = 0.9;
 /** Longest that takes, in seconds. */
 const FINISH_TIME = 3.2;
@@ -160,6 +160,8 @@ export class CandySim {
   size = 1;
   readonly sizes: number;
   eatenCount = 0;
+  /** Finish the plate off once most of it is eaten. When off, every piece is left to the player. */
+  autoFinish = true;
   finishing = false;
   over = false;
   /** Seconds left as a giant. */
@@ -246,7 +248,7 @@ export class CandySim {
   /** How far it is to the next size, 0 to 1. At the last size, to the end of the plate. */
   get progress(): number {
     const from = this.goals[this.size - 2] ?? 0;
-    const to = this.goals[this.size - 1] ?? this.total * FINISH_AT;
+    const to = this.goals[this.size - 1] ?? this.total * (this.autoFinish ? FINISH_AT : 1);
     return Math.max(0, Math.min(1, (this.points - from) / Math.max(1e-6, to - from)));
   }
 
@@ -519,19 +521,17 @@ export class CandySim {
     solver.finish();
     for (const b of solver.moving as (Body | null)[]) if (b) this.settle(b);
 
-    if (!this.finishing && (this.eaten >= FINISH_AT || this.bodies.length - this.eatenCount <= 3)) {
+    if (this.autoFinish && !this.finishing && (this.eaten >= FINISH_AT || this.bodies.length - this.eatenCount <= 3)) {
       this.finishing = true;
       ev.finishing = true;
     }
-    if (this.finishing) {
-      if (this.finishFor > FINISH_TIME) for (const b of this.bodies) if (b.state !== State.Gone) {
-        if (b.state !== State.Falling) this.swallow(b);
-        b.state = State.Gone;
-      }
-      if (this.bodies.every((b) => b.state === State.Gone)) {
-        this.over = true;
-        ev.cleared = true;
-      }
+    if (this.finishing && this.finishFor > FINISH_TIME) for (const b of this.bodies) if (b.state !== State.Gone) {
+      if (b.state !== State.Falling) this.swallow(b);
+      b.state = State.Gone;
+    }
+    if (this.eatenCount === this.bodies.length && this.bodies.every((b) => b.state === State.Gone)) {
+      this.over = true;
+      ev.cleared = true;
     }
     return ev;
   }

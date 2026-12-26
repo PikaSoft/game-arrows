@@ -3,7 +3,7 @@ import { Shell } from '../../types';
 import { holeControls } from '../controls';
 import { CandyProgress, loadCandy, resetCandy, saveCandy } from '../game/storage';
 import { CandyRenderer, INTRO } from './renderer';
-import { CandyEvents, CandySim, STEP_HZ, State } from './sim';
+import { CandyEvents, CandySim, FINISH_AT, STEP_HZ, State } from './sim';
 
 /** Most steps run in one frame: enough to keep real time down to ten frames a second. */
 const MAX_STEPS = 6;
@@ -25,6 +25,7 @@ export interface CandyMode {
   pause(): void;
   leave(): void;
   reset(): void;
+  setAutoFinish(on: boolean): void;
 }
 
 /** Candy mode's own screen: no clock, no rivals, one plate after another. */
@@ -85,13 +86,16 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
     if (!s) return;
     $('sub').textContent = `Plate ${s.stage}`;
     const power = s.giant > 0 ? ` · Giant <b>${Math.ceil(s.giant)}</b>` : '';
-    const stats = `Size <b>${s.size}</b> of ${s.sizes} · <b>${Math.floor(s.eaten * 100)}%</b> eaten${power}`;
+    // Finishing by hand, the last few pieces are worth counting.
+    const left = !s.autoFinish && s.eaten >= FINISH_AT ? ` · <b>${s.bodies.length - s.eatenCount}</b> left` : '';
+    const stats = `Size <b>${s.size}</b> of ${s.sizes} · <b>${Math.floor(s.eaten * 100)}%</b> eaten${left}${power}`;
     if ($('stats').innerHTML !== stats) $('stats').innerHTML = stats;
     $<HTMLButtonElement>('pause').disabled = phase !== 'playing';
   }
 
   function load() {
     sim = new CandySim(progress.stage);
+    sim.autoFinish = progress.autoFinish;
     renderer!.setSim(sim);
     acc = 0;
     run = note = bestRun = blocked = 0;
@@ -265,6 +269,14 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
     renderer?.setSim(null);
   }
 
+  /** Takes effect at once, on the plate being played too. */
+  function setAutoFinish(on: boolean) {
+    progress.autoFinish = on;
+    saveCandy(progress);
+    if (sim) sim.autoFinish = on;
+    hud();
+  }
+
   // Hook for automated browser tests.
   (window as unknown as { __candy: unknown }).__candy = {
     get sim() {
@@ -279,5 +291,5 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
     progress,
   };
 
-  return { progress, begin, pause, leave, reset: () => resetCandy(progress) };
+  return { progress, begin, pause, leave, reset: () => resetCandy(progress), setAutoFinish };
 }

@@ -441,6 +441,7 @@ export const HELP: Record<string, Help> = {
       'Candy: a structure stands while its weight is over its foot. Eat the foot from one side and the whole thing tips over towards you, on to whatever is in the way.',
       'Candy: glowing treats have powers. The burst blows everything near it away, and the arrow makes you a giant for a while.',
       'Candy: there are seven worlds, some bouncy, slippery or with low gravity. At 90% eaten the hole swells up and takes the rest, plate and all.',
+      'Candy: to eat every last piece yourself, turn off "Candy finishes by itself" in Settings.',
       'Candy: your plate is saved, and you start it from the beginning when you come back. The restart button builds it again.',
       'Keys: arrows or W, A, S and D to move, Space or P to pause.',
     ],
