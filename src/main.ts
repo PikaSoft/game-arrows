@@ -38,6 +38,7 @@ import { createSnakeGame } from './games/snake/ui';
 import { createSqueeze } from './games/squeeze/ui';
 import { createStars } from './games/stars/ui';
 import { createStack } from './games/stack/ui';
+import { createSweets } from './games/sweets/ui';
 import { HELP } from './games/help';
 import { GameModule, Shell } from './games/types';
 import { hubLogo, starIcon } from './shared/icons';
@@ -321,6 +322,7 @@ games.push(
   createGobble(shell),
   createRocks(shell),
   createHole(shell),
+  createSweets(shell),
 );
 
 document.addEventListener('keydown', (e) => {

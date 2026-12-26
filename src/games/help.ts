@@ -445,4 +445,21 @@ export const HELP: Record<string, Help> = {
       'Keys: arrows or W, A, S and D to move, Space or P to pause.',
     ],
   },
+  sweets: {
+    goal: 'Swap neighbouring candies to line up three or more. Reach the goal of each level before your moves run out, or play Endless for as long as you can find a swap.',
+    tips: [
+      'Drag a candy on to its neighbour to swap them. Line up three or more of the same to clear them.',
+      'Line up four to make a striped candy. Match it to clear a whole row or column, the way its stripes run.',
+      'An L or T shape makes a wrapped candy, which blasts the squares round it twice. Five in a line makes a colour bomb: swap it with any candy to clear that colour.',
+      'Collect the candies shown at the top before your moves run out.',
+      'Clear candies on top of jelly to remove it. Darker jelly has two coats.',
+      'Frosting holds up everything above it. Match beside it to break it. Thick frosting takes two.',
+      'Some boards have squares missing. Candies fall straight past the gaps.',
+      'You can also tap a candy, then the one beside it. A swap that lines nothing up slides back and costs no move.',
+      'Swap two candies with powers and they combine, whether or not they line up. A colour bomb with a striped or wrapped candy turns that whole colour into the same.',
+      'Each time falling candies line up by themselves, the points go up: double, then triple and so on.',
+      'Finish within par for three stars. A hint shows a good swap, but each one costs a star.',
+      'Endless has no move limit. A sixth colour joins at 10,000 points and a seventh at 30,000, and the game ends when no swap is left. A colour bomb can always be swapped, so save one.',
+    ],
+  },
 };
