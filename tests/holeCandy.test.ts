@@ -38,7 +38,8 @@ function playOut(s: CandySim, limit: number): number {
       s.setMove((b.x - s.x) * 2, (b.y - s.y) * 2);
     }
     if (next < 0) s.setMove(-s.x, -s.y);
-    if (next !== at) [at, since] = [next, k];
+    // Crossing a wide plate takes a while; only time spent over the piece counts against it.
+    if (next !== at || best > s.r) [at, since] = [next, k];
     // Out of reach on top of something: try another for a while.
     else if (k - since > 120) skip.set(at, k + 600);
     if (s.step().cleared) return k / STEP_HZ;
@@ -279,6 +280,35 @@ describe('growing', () => {
   });
 });
 
+describe('finishing by hand', () => {
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 11, 17]) {
+    test(`plate ${n} can be cleared to the last piece without the hole swelling up`, () => {
+      const s = new CandySim(n);
+      s.autoFinish = false;
+      expect(playOut(s, 600)).toBeLessThan(600);
+      expect(s.finishing).toBe(false);
+      expect(s.over).toBe(true);
+      expect(s.eatenCount).toBe(s.bodies.length);
+    }, 120_000);
+  }
+
+  test('turning it back on late in a plate finishes it off', () => {
+    const s = new CandySim(1, plateOf([cube(0, 0, 0.4)]));
+    s.autoFinish = false;
+    for (const b of s.bodies.slice(3)) {
+      b.state = State.Gone;
+      s.eatenCount++;
+    }
+    s.x = 8;
+    s.y = 8;
+    run(s, 5);
+    expect(s.over).toBe(false);
+    s.autoFinish = true;
+    run(s, 5);
+    expect(s.over).toBe(true);
+  });
+});
+
 describe('candy progress', () => {
   const store = new Map<string, string>();
   beforeEach(() => {
@@ -287,15 +317,15 @@ describe('candy progress', () => {
   });
   test('keeps the plate and the count, and survives bad data', () => {
     const p = loadCandy();
-    expect(p).toEqual({ stage: 1, eaten: 0 });
-    Object.assign(p, { stage: 4, eaten: 321 });
+    expect(p).toEqual({ stage: 1, eaten: 0, autoFinish: true });
+    Object.assign(p, { stage: 4, eaten: 321, autoFinish: false });
     saveCandy(p);
-    expect(loadCandy()).toEqual({ stage: 4, eaten: 321 });
+    expect(loadCandy()).toEqual({ stage: 4, eaten: 321, autoFinish: false });
     resetCandy(p);
-    expect(loadCandy().stage).toBe(1);
-    for (const bad of ['{bad', '{"stage":"x"}', '{"stage":-3}', 'null']) {
+    expect(loadCandy()).toEqual({ stage: 1, eaten: 0, autoFinish: false });
+    for (const bad of ['{bad', '{"stage":"x"}', '{"stage":-3}', '{"autoFinish":"no"}', 'null']) {
       localStorage.setItem(CANDY_KEY, bad);
-      expect(loadCandy()).toEqual({ stage: 1, eaten: 0 });
+      expect(loadCandy()).toEqual({ stage: 1, eaten: 0, autoFinish: true });
     }
   });
 });

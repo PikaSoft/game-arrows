@@ -47,16 +47,19 @@ export function resetHole(p: HoleProgress): void {
 export interface CandyProgress {
   stage: number;
   eaten: number;
+  /** Whether the hole takes the last of a plate by itself. */
+  autoFinish: boolean;
 }
 
 export const CANDY_KEY = 'hole-candy.v1';
 
 export function loadCandy(): CandyProgress {
-  const p: CandyProgress = { stage: 1, eaten: 0 };
+  const p: CandyProgress = { stage: 1, eaten: 0, autoFinish: true };
   try {
     const raw = JSON.parse(localStorage.getItem(CANDY_KEY) ?? '{}') as Partial<CandyProgress> | null;
     if (Number.isInteger(raw?.stage) && raw!.stage! > 0) p.stage = raw!.stage!;
     if (Number.isInteger(raw?.eaten) && raw!.eaten! > 0) p.eaten = raw!.eaten!;
+    if (typeof raw?.autoFinish === 'boolean') p.autoFinish = raw.autoFinish;
   } catch {
     // Damaged or unavailable storage: start from the first plate.
   }
@@ -71,6 +74,7 @@ export function saveCandy(p: CandyProgress): void {
   }
 }
 
+/** Back to the first plate. How plates finish is a setting, not progress, so it stays. */
 export function resetCandy(p: CandyProgress): void {
   Object.assign(p, { stage: 1, eaten: 0 });
   saveCandy(p);
