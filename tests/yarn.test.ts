@@ -135,10 +135,17 @@ describe('yarn levels', () => {
     expect(rateYarn(0)).toBe('Easy');
   });
 
+  it('gets hard and stays hard', () => {
+    const mean = (ls: YarnLevel[]) => ls.reduce((s, l) => s + l.score!, 0) / ls.length;
+    expect(mean(levels.slice(3, 10))).toBeLessThan(0.25);
+    expect(mean(levels.slice(30))).toBeGreaterThan(0.55);
+  });
+
   it('shows every model before repeating one', () => {
+    const count = MODELS.length;
     for (let run = 1; run < 8; run++) {
-      expect(new Set(Array.from({ length: 12 }, (_, i) => modelFor(run * 12 + i).id)).size).toBe(MODELS.length);
-      expect(modelFor(run * 12).id).not.toBe(modelFor(run * 12 - 1).id);
+      expect(new Set(Array.from({ length: count }, (_, i) => modelFor(run * count + i).id)).size).toBe(count);
+      expect(modelFor(run * count).id).not.toBe(modelFor(run * count - 1).id);
     }
   });
 });
