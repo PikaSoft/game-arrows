@@ -59,6 +59,7 @@ Real-time games pause while it is open.
 | Pin Drop | Pull pins in the right order to drop every ball into the cup in colour. |
 | Loose Thread | Unravel a knitted 3D model patch by patch and sort the yarn into baskets. |
 | Bubble Pop | Shoot bubbles to match three or more; whatever they held up drops. Levels with goals, or endless. |
+| Chick Flick | Fling chicks from a slingshot and bring down the foxes' forts. Best played sideways. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -2177,6 +2178,65 @@ The difficulty label is the share of the bot's runs that miss the limit:
 
 Hover the label in game to see the number.
 
+## Chick Flick
+
+Foxes hide in forts of straw, wood and stone. Drag back anywhere on the screen, aim along the
+dots and let go to fling a chick. Knock out every fox before the chicks run out.
+
+### Rules
+
+- **Foxes** go down from a hard knock, a falling block, a blast, or leaving the field.
+- **Blocks** crack and then break. Straw is weak and light, stone is strong and heavy.
+- **Chicks** are thrown in a fixed order. Tap while one is in the air to use its power, once:
+
+| Chick | Power | First seen |
+| --- | --- | --- |
+| Yellow | None | Level 1 |
+| Blue | Splits into three | Level 5 |
+| Red | Dashes straight ahead | Level 8 |
+| Black | Explodes on a tap, or one second after it lands | Level 13 |
+
+- **Stars:** par is the number of chicks the solver used. Par or better earns three stars, one
+  more earns two, and any other win earns one. Each level gives two chicks more than par.
+- **Hint:** once per level. It starts the level again and shows the solver's first throw, with
+  a second ring where to tap. A clear with the hint earns two stars at most.
+
+### Sideways or upright
+
+The field is the same size on every screen and is always all in view, so a level plays the same
+either way. It is bigger with the phone held sideways, where the header and counters share one
+slim row. Turning the phone does not interrupt a level.
+
+### Levels
+
+Levels 1 to 4 are tutorials. Every tenth level is a landmark, a fort built by hand
+(`core/forts.ts`). There are twelve, so they come round again from level 130, rebuilt in other
+materials where the fort still stands and can be won. All other levels are generated from their
+number out of houses, pillars and walls, some on raised ground, growing over about 30 levels.
+
+A fort is only used if it stands still untouched. The solver (`core/solver.ts`) then throws
+real chicks on the real physics, keeping the best few positions after each throw, until the
+foxes are gone. That proves the level can be won and sets par.
+
+The difficulty label is about how many throws the level takes: halfway between par and
+1 / (the average share of the foxes that a sensible first throw knocks out).
+
+| Label | Throws |
+| --- | --- |
+| Easy | under 3.2 |
+| Medium | 3.2 to 5 |
+| Hard | 5 to 6.5 |
+| Super Hard | 6.5 or more |
+
+Hover the label in game to see the share.
+
+### Physics
+
+`core/physics.ts` is a small 2D rigid-body engine for boxes and circles: 120 fixed steps a
+second, contacts that start from the push they needed last step, and groups of touching bodies
+that go to sleep together. It uses no trigonometry, and aims are whole steps, so a throw plays
+out the same in every browser.
+
 ## Development
 
 ```bash
@@ -2220,6 +2280,7 @@ src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps
 src/games/sweets/      Sweet Swap: squares and falling in core/board.ts, powers in core/specials.ts, a play in core/game.ts, the bot in core/bot.ts
 src/games/pins/        Pin Drop: physics and rules in core/sim.ts (fixed steps), tanks in core/levels.ts, pull orders in core/solver.ts
 src/games/bubbles/     Bubble Pop: the staggered grid in core/board.ts, shot paths in core/aim.ts, a play in core/game.ts, the bot in core/bot.ts
+src/games/slings/      Chick Flick: rigid bodies in core/physics.ts, rules in core/sim.ts, forts in core/levels.ts and core/forts.ts, throws in core/solver.ts
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 
