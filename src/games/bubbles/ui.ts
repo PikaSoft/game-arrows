@@ -7,6 +7,7 @@ import { BubblesGame, HINTS } from './core/game';
 import { buildBubblesLevel } from './core/levels';
 import { BOMB, BubblesLevel, DUCK, EMPTY } from './core/types';
 import { BubblesProgress, loadBubbles, recordBubblesClear, recordBubblesEndless, resetBubbles, saveBubbles } from './game/storage';
+import { SteadyPoint } from './game/steady';
 import { BubblesRenderer } from './render/renderer';
 
 const num = (n: number) => n.toLocaleString('en-CA');
@@ -264,15 +265,19 @@ export function createBubbles(shell: Shell): GameModule {
   }
 
   // Drag to aim and let go to shoot. A tap on the launcher swaps the two bubbles.
-  let pointer: { id: number; aim: number | null; tap: boolean } | null = null;
-  function point(e: PointerEvent): [number, number] {
+  let pointer: { id: number; aim: number | null; tap: boolean; steady: SteadyPoint | null } | null = null;
+  function toField(x: number, y: number): [number, number] {
     const r = canvas.getBoundingClientRect();
-    return renderer.toField(e.clientX - r.left, e.clientY - r.top);
+    return renderer.toField(x - r.left, y - r.top);
   }
-  function aimWith(x: number, y: number) {
+  /** Aim at the pointer. Fingers are steadied; a mouse is steady already. */
+  function aimWith(e: PointerEvent) {
     const g = game;
     if (!g || !pointer) return;
-    const aim = aimAt(x, y);
+    let at: [number, number] = [e.clientX, e.clientY];
+    if (pointer.steady) at = pointer.steady.move(...at, e.timeStamp);
+    else if (e.pointerType !== 'mouse') pointer.steady = new SteadyPoint(...at, e.timeStamp);
+    const aim = aimAt(...toField(...at));
     pointer.aim = aim;
     renderer.hinting = false;
     renderer.guide = aim === null ? null : trace(g.board, aim);
@@ -283,21 +288,20 @@ export function createBubbles(shell: Shell): GameModule {
     const g = game;
     if (!g || g.over || renderer.busy || modalOpen() || pointer || e.button) return;
     canvas.setPointerCapture(e.pointerId);
-    const [x, y] = point(e);
-    pointer = { id: e.pointerId, aim: null, tap: renderer.onLauncher(x, y) };
-    if (!pointer.tap) aimWith(x, y);
+    pointer = { id: e.pointerId, aim: null, tap: renderer.onLauncher(...toField(e.clientX, e.clientY)), steady: null };
+    if (!pointer.tap) aimWith(e);
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!pointer || e.pointerId !== pointer.id) return;
-    const [x, y] = point(e);
     // Dragging off the launcher starts aiming.
-    if (pointer.tap && renderer.onLauncher(x, y)) return;
+    if (pointer.tap && renderer.onLauncher(...toField(e.clientX, e.clientY))) return;
     pointer.tap = false;
-    aimWith(x, y);
+    aimWith(e);
   });
   canvas.addEventListener('pointerup', (e) => {
     if (!pointer || e.pointerId !== pointer.id) return;
-    const { aim, tap } = pointer;
+    const { tap, steady } = pointer;
+    const aim = steady ? aimAt(...toField(...steady.release(e.timeStamp))) : pointer.aim;
     pointer = null;
     if (tap) swap();
     else if (aim === null || modalOpen()) clearGuide();
