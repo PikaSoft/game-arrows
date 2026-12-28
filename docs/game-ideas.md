@@ -44,7 +44,9 @@ and art for each one and don't copy a specific existing game.
 | 30 | ~~[Sweet Swap](#30-sweet-swap)~~ | Match three | Casual | Medium | **Built** (`src/games/sweets/`) |
 | 31 | ~~[Pin Drop](#31-pin-drop)~~ | Physics puzzle | Casual | Medium | **Built** (`src/games/pins/`) |
 | 32 | ~~[Loose Thread](#32-loose-thread)~~ | Colour sorting | Casual | Large | **Built** (`src/games/yarn/`) |
-| 33 | ~~[Unscrewed](#33-unscrewed)~~ | Physics puzzle | Closest | Large | **Built** (`src/games/screws/`) |
+| 33 | ~~[Bubble Pop](#33-bubble-pop)~~ | Aim and match | Casual | Medium | **Built** (`src/games/bubbles/`) |
+| 34 | ~~[Chick Flick](#34-chick-flick)~~ | Slingshot | Casual | Large | **Built** (`src/games/slings/`) |
+| 35 | ~~[Unscrewed](#35-unscrewed)~~ | Physics puzzle | Closest | Large | **Built** (`src/games/screws/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1317,7 +1319,39 @@ with only five slots for yarn no basket wants yet.
 
 ---
 
-## 33. Unscrewed
+## 33. Bubble Pop
+
+> **Built.** Bubble Pop is in the collection (`src/games/bubbles/`, route `#/bubbles`). See
+> the Bubble Pop section of the README for how it works.
+
+**Idea.** Shoot coloured bubbles up at a hanging board and match three or more. Numbered
+levels with goals and a limited number of bubbles, plus an endless board.
+
+**Not built yet**
+
+- Tall boards that scroll down as they are cleared.
+- Bubbles that change colour after every shot.
+- A guide that stops short, as a harder setting.
+
+---
+
+## 34. Chick Flick
+
+> **Built.** Chick Flick is in the collection (`src/games/slings/`, route `#/slings`). See the
+> Chick Flick section of the README for how it works.
+
+**Idea.** Fling chicks from a slingshot at forts of straw, wood and stone, and knock out the
+foxes hiding in them.
+
+**Not built yet**
+
+- More chicks, such as one that drops an egg or one that turns back.
+- Round and three-cornered blocks.
+- Bonus eggs to hit on the way.
+
+---
+
+## 35. Unscrewed
 
 > **Built.** Unscrewed is in the collection (`src/games/screws/`, route `#/screws`). See the
 > Unscrewed section of the README for how it works.

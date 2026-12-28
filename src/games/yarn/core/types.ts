@@ -20,7 +20,7 @@ export interface YarnLevel {
   /** One order of pulls that clears the level. */
   solution: number[];
   difficulty: Difficulty;
-  /** Share of careful random playthroughs that get stuck. */
+  /** Share of thinking playthroughs that get stuck. */
   score?: number;
   tip?: string;
 }

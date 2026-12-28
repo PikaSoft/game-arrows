@@ -161,7 +161,7 @@ export function createYarn(shell: Shell): GameModule {
     const diffEl = $('#yn-diff');
     diffEl.textContent = level.difficulty;
     diffEl.className = `diff-${level.difficulty.split(' ')[0]}`;
-    diffEl.title = level.score !== undefined ? `${Math.round(level.score * 100)}% of careful random playthroughs get stuck` : '';
+    diffEl.title = level.score !== undefined ? `${Math.round(level.score * 100)}% of playthroughs that think one pull ahead get stuck` : '';
     winShown = false;
     lastTick = performance.now();
     renderer.setSession(session);

@@ -41,6 +41,8 @@ import { createStars } from './games/stars/ui';
 import { createStack } from './games/stack/ui';
 import { createSweets } from './games/sweets/ui';
 import { createPins } from './games/pins/ui';
+import { createBubbles } from './games/bubbles/ui';
+import { createSlings } from './games/slings/ui';
 import { createScrews } from './games/screws/ui';
 import { HELP } from './games/help';
 import { GameModule, Shell } from './games/types';
@@ -328,6 +330,8 @@ games.push(
   createSweets(shell),
   createPins(shell),
   createYarn(shell),
+  createBubbles(shell),
+  createSlings(shell),
   createScrews(shell),
 );
 

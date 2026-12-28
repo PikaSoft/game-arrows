@@ -7,7 +7,7 @@ export const CANDY_NAMES = ['red hearts', 'orange triangles', 'yellow stars', 'g
 const TAU = Math.PI * 2;
 
 /** The outline of a candy, centred on 0, 0 and about 1 across from the middle to the edge. */
-function outline(c: number): Path2D {
+export function outline(c: number): Path2D {
   const p = new Path2D();
   const poly = (pts: [number, number][], r: number) => {
     // Rounded corners: start half way along the last side.

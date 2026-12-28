@@ -58,6 +58,8 @@ Real-time games pause while it is open.
 | Sweet Swap | Swap neighbouring candies to line up three or more. Levels with goals, or endless. |
 | Pin Drop | Pull pins in the right order to drop every ball into the cup in colour. |
 | Loose Thread | Unravel a knitted 3D model patch by patch and sort the yarn into baskets. |
+| Bubble Pop | Shoot bubbles to match three or more; whatever they held up drops. Levels with goals, or endless. |
+| Chick Flick | Fling chicks from a slingshot and bring down the foxes' forts. Best played sideways. |
 | Unscrewed | Move screws from hole to hole until every plate drops off the board. |
 
 Ideas for more games, with notes on building each one, are in
@@ -2090,25 +2092,26 @@ spool of yarn. Three spools of a colour fill a basket. Unravel the whole model t
 ### Levels
 
 Levels 1 to 3 are tutorials. After that, level N is generated from N as the seed. There are
-twelve hand-made models; each run of twelve levels shows every one once, with new colours,
-layers and baskets. Levels grow from about 27 spools and 5 colours to about 115 and 8 over the
-first 40, then vary.
+twenty hand-made models; each run of twenty levels shows every one once, with new colours,
+layers and baskets. Levels grow from about 40 spools and 5 colours to about 125 and 10 over the
+first 30, then vary. Small models hold less yarn, so theirs stay shorter.
 
 The generator (`src/games/yarn/core/levels.ts`) colours the yarn by playing the level forwards.
 At each step it takes a colour an open basket wants, or one due later that has to wait in a
 slot, and gives it to a patch that could be pulled at that moment. So the way the level was made
 is proof that it can be won. Outer layers lean towards the model's natural colours.
 
-The difficulty label is the share of careful random playthroughs (pull what a basket wants if
-anything is, otherwise fill a slot) that end in a tangle. Of up to 30 deals the one closest to
-the level's target is kept:
+The difficulty label is the share of playthroughs that end in a tangle when played by something
+that thinks one pull ahead: it fills the fullest basket first, parks colours the next two baskets
+want, and prefers pulls that uncover something useful (`thinkingPlayout` in `core/solver.ts`). Of
+up to 50 deals the one closest to the level's target is kept:
 
 | Label | Playthroughs that get stuck |
 | --- | --- |
-| Easy | under 20% |
-| Medium | 20% to 45% |
-| Hard | 45% to 70% |
-| Super Hard | 70% or more |
+| Easy | under 12% |
+| Medium | 12% to 35% |
+| Hard | 35% to 65% |
+| Super Hard | 65% or more |
 
 Hover the label in game to see the number.
 
@@ -2119,6 +2122,121 @@ eggs, spun profiles, tubes and panels. To add one, list its patches with a colou
 for things lying on the body, 2 for things on those). Which patches cover which is worked out
 from the shapes. The knitting is drawn by a WebGL 2 shader (`render/renderer.ts`), so there are
 no image or model files. Taps are tested against the same triangles in `core/mesh.ts`.
+
+## Bubble Pop
+
+Coloured bubbles hang from the top of the board. Shoot more up at them: three or more of a
+colour pop, and whatever they held up drops. Play numbered levels, each with a goal and a
+limited number of bubbles, or an endless board.
+
+### Rules
+
+- **Shooting:** drag to aim and let go to shoot. A dotted line shows the path, bounces off the
+  side walls included, and a ring shows where the bubble will stop. Drag back down to the
+  launcher to call the shot off.
+- **Swapping:** tap the launcher to swap its bubble with the next one. It costs nothing.
+- **Points:** 10 for each bubble popped, 20 for each one dropped.
+- **Bombs** go off where they land and clear every bubble up to two away, except stones.
+- **Rainbows** pop every colour they touch. One that touches none stays and matches any colour.
+- **Stones** never pop. They have to be dropped, so none start in the top row.
+- **Goals:** clear the board, free the ducklings (drop or bomb their bubbles), or reach a score.
+- **Losing:** you run out of bubbles, or one stops below the dashed line.
+- **Stars:** three within par, two within par + 25%, otherwise one. There are 3 hints per level,
+  and each costs a star (never below one).
+
+The launcher only deals colours that are still on the board.
+
+### Endless
+
+Six rows to start, in four colours. More colours join at 3,000, 10,000 and 25,000 points. A new
+row pushes in after five shots that pop nothing, and one fewer from each of 2,000, 6,000,
+15,000 and 30,000 points. Rows also come in whenever fewer than three are left, and emptying the
+board earns 500. The board is saved after every shot, and the best score is kept.
+
+### Levels
+
+Levels 1 to 6 are tutorials. After that, level N is generated from N as the seed. Bombs start at
+level 8 and rainbows at 12. Rows, colours and stones build up over about 40 levels, then vary,
+with an easier one every fifth.
+
+Aims are whole numbers and shot paths use only basic arithmetic and square roots, and the
+launcher is dealt from the seed, so the same shots give the same result on every device.
+
+A bot (`src/games/bubbles/core/bot.ts`) plays each level 25 times. It takes the shot that pops
+and drops the most, with some randomness, and never looks past the next bubble. Its median is
+par, and the limit is par plus some slack. If par falls outside 8 to 28 shots, or too few runs
+win, the level is drawn again with more or fewer rows. The bot's best run is always within the
+limit, so every level can be won; the tests replay that run for levels 1 to 60.
+
+The difficulty label is the share of the bot's runs that miss the limit:
+
+| Label | Runs that miss |
+| --- | --- |
+| Easy | under 5% |
+| Medium | 5% to 14% |
+| Hard | 15% to 29% |
+| Super Hard | 30% or more |
+
+Hover the label in game to see the number.
+
+## Chick Flick
+
+Foxes hide in forts of straw, wood and stone. Drag back anywhere on the screen, aim along the
+dots and let go to fling a chick. Knock out every fox before the chicks run out.
+
+### Rules
+
+- **Foxes** go down from a hard knock, a falling block, a blast, or leaving the field.
+- **Blocks** crack and then break. Straw is weak and light, stone is strong and heavy.
+- **Chicks** are thrown in a fixed order. Tap while one is in the air to use its power, once:
+
+| Chick | Power | First seen |
+| --- | --- | --- |
+| Yellow | None | Level 1 |
+| Blue | Splits into three | Level 5 |
+| Red | Dashes straight ahead | Level 8 |
+| Black | Explodes on a tap, or one second after it lands | Level 13 |
+
+- **Stars:** par is the number of chicks the solver used. Par or better earns three stars, one
+  more earns two, and any other win earns one. Each level gives two chicks more than par.
+- **Hint:** once per level. It starts the level again and shows the solver's first throw, with
+  a second ring where to tap. A clear with the hint earns two stars at most.
+
+### Sideways or upright
+
+The field is the same size on every screen and is always all in view, so a level plays the same
+either way. It is bigger with the phone held sideways, where the header and counters share one
+slim row. Turning the phone does not interrupt a level.
+
+### Levels
+
+Levels 1 to 4 are tutorials. Every tenth level is a landmark, a fort built by hand
+(`core/forts.ts`). There are twelve, so they come round again from level 130, rebuilt in other
+materials where the fort still stands and can be won. All other levels are generated from their
+number out of houses, pillars and walls, some on raised ground, growing over about 30 levels.
+
+A fort is only used if it stands still untouched. The solver (`core/solver.ts`) then throws
+real chicks on the real physics, keeping the best few positions after each throw, until the
+foxes are gone. That proves the level can be won and sets par.
+
+The difficulty label is about how many throws the level takes: halfway between par and
+1 / (the average share of the foxes that a sensible first throw knocks out).
+
+| Label | Throws |
+| --- | --- |
+| Easy | under 3.2 |
+| Medium | 3.2 to 5 |
+| Hard | 5 to 6.5 |
+| Super Hard | 6.5 or more |
+
+Hover the label in game to see the share.
+
+### Physics
+
+`core/physics.ts` is a small 2D rigid-body engine for boxes and circles: 120 fixed steps a
+second, contacts that start from the push they needed last step, and groups of touching bodies
+that go to sleep together. It uses no trigonometry, and aims are whole steps, so a throw plays
+out the same in every browser.
 
 ## Unscrewed
 
@@ -2180,7 +2298,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `screws.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1`, `screws.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -2211,6 +2329,8 @@ src/games/raiders/     Star Raiders: rules in core/sim.ts (fixed steps), endless
 src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps), the town in core/town.ts, candy mode in candy/
 src/games/sweets/      Sweet Swap: squares and falling in core/board.ts, powers in core/specials.ts, a play in core/game.ts, the bot in core/bot.ts
 src/games/pins/        Pin Drop: physics and rules in core/sim.ts (fixed steps), tanks in core/levels.ts, pull orders in core/solver.ts
+src/games/bubbles/     Bubble Pop: the staggered grid in core/board.ts, shot paths in core/aim.ts, a play in core/game.ts, the bot in core/bot.ts
+src/games/slings/      Chick Flick: rigid bodies in core/physics.ts, rules in core/sim.ts, forts in core/levels.ts and core/forts.ts, throws in core/solver.ts
 src/games/screws/      Unscrewed: plate physics and rules in core/sim.ts (fixed steps), boards in core/levels.ts, search in core/solver.ts
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```

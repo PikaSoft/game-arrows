@@ -77,7 +77,7 @@ export function deal(model: YarnModel, under: number[][], spec: YarnSpec, rng: R
   return { ...p, solution };
 }
 
-/** Every model once in each run of twelve levels, in a new order each time. */
+/** Every model once in each run of as many levels, in a new order each time. */
 export function modelFor(n: number): YarnModel {
   const order = (run: number) => new Rng(run * 911 + 5).shuffle(MODELS.slice());
   const run = Math.floor(n / MODELS.length);
@@ -93,8 +93,10 @@ export function buildYarnLevel(n: number): YarnLevel {
   const model = MODELS.find((m) => m.id === spec.model) ?? modelFor(n);
   const under = coversOf(model);
   let best: { d: ReturnType<typeof deal>; score: number } | null = null;
-  for (let k = 0; k < 30; k++) {
+  for (let k = 0; k < 50; k++) {
     const d = deal(model, under, spec, rng);
+    // Look at a few playthroughs first, and drop deals that are plainly further off.
+    if (best && Math.abs(stuckShare(d, start(d), rng, 8) - spec.target) > Math.abs(best.score - spec.target) + 0.2) continue;
     const score = stuckShare(d, start(d), rng);
     if (!best || Math.abs(score - spec.target) < Math.abs(best.score - spec.target)) best = { d, score };
     if (Math.abs(score - spec.target) < 0.04) break;
