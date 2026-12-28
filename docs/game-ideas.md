@@ -44,6 +44,7 @@ and art for each one and don't copy a specific existing game.
 | 30 | ~~[Sweet Swap](#30-sweet-swap)~~ | Match three | Casual | Medium | **Built** (`src/games/sweets/`) |
 | 31 | ~~[Pin Drop](#31-pin-drop)~~ | Physics puzzle | Casual | Medium | **Built** (`src/games/pins/`) |
 | 32 | ~~[Loose Thread](#32-loose-thread)~~ | Colour sorting | Casual | Large | **Built** (`src/games/yarn/`) |
+| 33 | ~~[Unscrewed](#33-unscrewed)~~ | Physics puzzle | Closest | Large | **Built** (`src/games/screws/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1313,3 +1314,19 @@ with only five slots for yarn no basket wants yet.
 - More models.
 - Tools that pull a covered patch or clear the slots.
 - Patches knitted shut until a certain basket ships.
+
+---
+
+## 33. Unscrewed
+
+> **Built.** Unscrewed is in the collection (`src/games/screws/`, route `#/screws`). See the
+> Unscrewed section of the README for how it works.
+
+**Idea.** Plates are screwed to a board with a few spare holes. Move the screws from hole to
+hole so the plates swing, uncover more holes and drop off.
+
+**Not built yet**
+
+- Screws of several colours that sort into toolboxes, as a second mode.
+- Locked holes that open once a plate has dropped.
+- Round and odd-shaped plates.

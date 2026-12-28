@@ -58,6 +58,7 @@ Real-time games pause while it is open.
 | Sweet Swap | Swap neighbouring candies to line up three or more. Levels with goals, or endless. |
 | Pin Drop | Pull pins in the right order to drop every ball into the cup in colour. |
 | Loose Thread | Unravel a knitted 3D model patch by patch and sort the yarn into baskets. |
+| Unscrewed | Move screws from hole to hole until every plate drops off the board. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -2119,6 +2120,55 @@ for things lying on the body, 2 for things on those). Which patches cover which 
 from the shapes. The knitting is drawn by a WebGL 2 shader (`render/renderer.ts`), so there are
 no image or model files. Taps are tested against the same triangles in `core/mesh.ts`.
 
+## Unscrewed
+
+Plates are screwed to a wooden board. Move the screws to other holes until every plate has
+dropped off. The screws themselves stay.
+
+### Rules
+
+- **Moving:** tap a screw to lift it, then an empty hole to put it there.
+- **Plates:** two screws hold a plate still, one lets it swing, none lets it fall.
+- **Covered holes** take no screw; a dotted ring marks them. Where a plate's own hole lines
+  up with the board's, the screw goes through both and holds the plate.
+- **Bumping:** plates bump into others of the same layer, and into every screw that does not
+  go through them. A falling plate can get caught on a screw and has to be freed.
+- **Stars:** within par for three, within par + 25% for two, otherwise one.
+- **Undo:** unlimited and free. Undone moves do not count. If no hole is left to use, a card
+  offers it.
+- **Hints:** 3 per level, each costing a star (never below one). A hint shows the next move
+  of the solver's route, after going back to the last position on it.
+
+### Levels
+
+Levels 1 to 4 are tutorials. After that, level N is generated from N as the seed. Boards
+grow from 3 or 4 plates to 7 over the first 35 levels, then vary, with some easier ones.
+
+The physics (`src/games/screws/core/sim.ts`) runs in fixed steps and sleeps once everything
+is at rest, so waiting never changes what happens next. It uses only basic arithmetic and
+square roots (a plate's rotation is a unit vector, not an angle), so a level plays the same
+on every device.
+
+The generator (`src/games/screws/core/levels.ts`) lays plates on the hole grid at random, with
+two or three screws each and one to three free holes. A few careless playouts weed out hopeless
+boards. The solver (`src/games/screws/core/solver.ts`) then searches for the fewest moves on
+the real physics, making every move from rest; that is par. Each level keeps the board
+closest to its difficulty target. The work is capped by physics steps, not time. Moving a
+screw while plates still swing is allowed and can now and then beat par, but no level needs it.
+
+The difficulty label is the share of 25 careless playouts that clear the board within twice
+par. The careless player takes any screw that holds a plate and drops it in any free hole
+that holds nothing, without looking ahead:
+
+| Label | Cleared |
+| --- | --- |
+| Easy | 60% or more |
+| Medium | 35% to 59% |
+| Hard | 15% to 34% |
+| Super Hard | under 15% |
+
+Hover the label in game to see the share.
+
 ## Development
 
 ```bash
@@ -2130,7 +2180,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `screws.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -2161,6 +2211,7 @@ src/games/raiders/     Star Raiders: rules in core/sim.ts (fixed steps), endless
 src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps), the town in core/town.ts, candy mode in candy/
 src/games/sweets/      Sweet Swap: squares and falling in core/board.ts, powers in core/specials.ts, a play in core/game.ts, the bot in core/bot.ts
 src/games/pins/        Pin Drop: physics and rules in core/sim.ts (fixed steps), tanks in core/levels.ts, pull orders in core/solver.ts
+src/games/screws/      Unscrewed: plate physics and rules in core/sim.ts (fixed steps), boards in core/levels.ts, search in core/solver.ts
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 
