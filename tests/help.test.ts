@@ -30,11 +30,12 @@ import { tentsSpecFor } from '../src/games/tents/core/difficulty';
 import { tumbleSpecFor } from '../src/games/tumble/core/difficulty';
 import { wordsSpecFor } from '../src/games/words/core/difficulty';
 import { slingsSpecFor } from '../src/games/slings/core/difficulty';
+import { apartSpecFor } from '../src/games/apart/core/difficulty';
 import { yarnSpecFor } from '../src/games/yarn/core/difficulty';
 import { buildLevel } from '../src/games/arrows/core/levels';
 import { HELP } from '../src/games/help';
 
-const IDS = ['arrows', 'sandglass', 'snake', 'snake-trails', 'squeeze', 'pipes', 'lines', 'crates', 'lights', 'ice', 'picture', 'numbers', 'tents', 'mines', 'bricks', 'stack', 'lanes', 'merge', 'words', 'stars', 'loop', 'fruit', 'raiders', 'codes', 'beams', 'tones', 'bridges', 'shapes', 'pairs', 'cages', 'pegs', 'tumble', 'flip', 'fence', 'glider', 'hop', 'fall', 'gobble', 'rocks', 'hole', 'sweets', 'pins', 'yarn', 'bubbles', 'slings', 'screws'];
+const IDS = ['arrows', 'sandglass', 'snake', 'snake-trails', 'squeeze', 'pipes', 'lines', 'crates', 'lights', 'ice', 'picture', 'numbers', 'tents', 'mines', 'bricks', 'stack', 'lanes', 'merge', 'words', 'stars', 'loop', 'fruit', 'raiders', 'codes', 'beams', 'tones', 'bridges', 'shapes', 'pairs', 'cages', 'pegs', 'tumble', 'flip', 'fence', 'glider', 'hop', 'fall', 'gobble', 'rocks', 'hole', 'sweets', 'pins', 'yarn', 'bubbles', 'slings', 'screws', 'apart'];
 
 const SPECS: Record<string, (n: number) => { tip?: string }> = {
   beams: beamSpecFor,
@@ -59,6 +60,7 @@ const SPECS: Record<string, (n: number) => { tip?: string }> = {
   pipes: pipeSpecFor,
   sandglass: sandSpecFor,
   screws: screwsSpecFor,
+  apart: apartSpecFor,
   squeeze: squeezeSpecFor,
   stars: starsSpecFor,
   sweets: sweetsSpecFor,

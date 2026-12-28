@@ -537,4 +537,19 @@ export const HELP: Record<string, Help> = {
       'Each hint costs a star. It shows the next move, after going back to a position that can still be won in par if you have strayed.',
     ],
   },
+  apart: {
+    goal: 'Take the whole model apart. Every screw goes into a box of its colour; three fill a box, and the next box takes its place.',
+    tips: [
+      'Tap a screw to take it out. It goes into the box of its colour. Drag to turn the model round.',
+      'A screw that no box wants waits in one of the five spare holes. It moves to a box of its colour as soon as one arrives.',
+      'A part falls off once nothing holds it, and uncovers the screws behind it.',
+      'A part also stays up while anything is still screwed onto it.',
+      'Pinch or scroll to zoom.',
+      'A screw can only come out if nothing stands right in front of it. Tap one that is blocked and the part in its way shakes.',
+      'The next two boxes in line are shown beside the spare holes. Take out their colours first when no open box wants anything.',
+      'If the spare holes fill up and no box wants a screw you can reach, you are stuck. Undo is free and unlimited.',
+      'The extra hole and the extra box last for the rest of the level. Each costs a star, and so does each hint.',
+      'Every colour has its own shape. Settings can show the shapes on the screws in the model as well.',
+    ],
+  },
 };

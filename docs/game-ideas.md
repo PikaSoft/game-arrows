@@ -47,6 +47,7 @@ and art for each one and don't copy a specific existing game.
 | 33 | ~~[Bubble Pop](#33-bubble-pop)~~ | Aim and match | Casual | Medium | **Built** (`src/games/bubbles/`) |
 | 34 | ~~[Chick Flick](#34-chick-flick)~~ | Slingshot | Casual | Large | **Built** (`src/games/slings/`) |
 | 35 | ~~[Unscrewed](#35-unscrewed)~~ | Physics puzzle | Closest | Large | **Built** (`src/games/screws/`) |
+| 36 | ~~[Take Apart](#36-take-apart)~~ | Colour sorting | Casual | Large | **Built** (`src/games/apart/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1364,3 +1365,19 @@ hole so the plates swing, uncover more holes and drop off.
 - Screws of several colours that sort into toolboxes, as a second mode.
 - Locked holes that open once a plate has dropped.
 - Round and odd-shaped plates.
+
+---
+
+## 36. Take Apart
+
+> **Built.** Take Apart is in the collection (`src/games/apart/`, route `#/apart`). See the
+> Take Apart section of the README for how it works.
+
+**Idea.** Unscrew a 3D model piece by piece and sort the screws into boxes by colour, with only
+five spare holes for screws no box wants yet.
+
+**Not built yet**
+
+- More models.
+- A shuffle that swaps the colours of the screws still in place.
+- Parts that swing on their last screw before they fall.

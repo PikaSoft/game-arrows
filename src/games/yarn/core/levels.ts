@@ -28,7 +28,7 @@ function pickColours(model: YarnModel, kinds: number, rng: Rng): number[] {
 }
 
 /** Every colour gets at least one basket, and no more than two in a row are the same. */
-function makeQueue(baskets: number, colours: number[], rng: Rng): number[] {
+export function makeQueue(baskets: number, colours: number[], rng: Rng): number[] {
   const all = Array.from({ length: baskets }, (_, i) => colours[i % colours.length]);
   rng.shuffle(all);
   for (let i = 2; i < all.length; i++) {
