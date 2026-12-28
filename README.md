@@ -58,6 +58,7 @@ Real-time games pause while it is open.
 | Sweet Swap | Swap neighbouring candies to line up three or more. Levels with goals, or endless. |
 | Pin Drop | Pull pins in the right order to drop every ball into the cup in colour. |
 | Loose Thread | Unravel a knitted 3D model patch by patch and sort the yarn into baskets. |
+| Bubble Pop | Shoot bubbles to match three or more; whatever they held up drops. Levels with goals, or endless. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -2119,6 +2120,62 @@ for things lying on the body, 2 for things on those). Which patches cover which 
 from the shapes. The knitting is drawn by a WebGL 2 shader (`render/renderer.ts`), so there are
 no image or model files. Taps are tested against the same triangles in `core/mesh.ts`.
 
+## Bubble Pop
+
+Coloured bubbles hang from the top of the board. Shoot more up at them: three or more of a
+colour pop, and whatever they held up drops. Play numbered levels, each with a goal and a
+limited number of bubbles, or an endless board.
+
+### Rules
+
+- **Shooting:** drag to aim and let go to shoot. A dotted line shows the path, bounces off the
+  side walls included, and a ring shows where the bubble will stop. Drag back down to the
+  launcher to call the shot off.
+- **Swapping:** tap the launcher to swap its bubble with the next one. It costs nothing.
+- **Points:** 10 for each bubble popped, 20 for each one dropped.
+- **Bombs** go off where they land and clear every bubble up to two away, except stones.
+- **Rainbows** pop every colour they touch. One that touches none stays and matches any colour.
+- **Stones** never pop. They have to be dropped, so none start in the top row.
+- **Goals:** clear the board, free the ducklings (drop or bomb their bubbles), or reach a score.
+- **Losing:** you run out of bubbles, or one stops below the dashed line.
+- **Stars:** three within par, two within par + 25%, otherwise one. There are 3 hints per level,
+  and each costs a star (never below one).
+
+The launcher only deals colours that are still on the board.
+
+### Endless
+
+Six rows to start, in four colours. More colours join at 3,000, 10,000 and 25,000 points. A new
+row pushes in after five shots that pop nothing, and one fewer from each of 2,000, 6,000,
+15,000 and 30,000 points. Rows also come in whenever fewer than three are left, and emptying the
+board earns 500. The board is saved after every shot, and the best score is kept.
+
+### Levels
+
+Levels 1 to 6 are tutorials. After that, level N is generated from N as the seed. Bombs start at
+level 8 and rainbows at 12. Rows, colours and stones build up over about 40 levels, then vary,
+with an easier one every fifth.
+
+Aims are whole numbers and shot paths use only basic arithmetic and square roots, and the
+launcher is dealt from the seed, so the same shots give the same result on every device.
+
+A bot (`src/games/bubbles/core/bot.ts`) plays each level 25 times. It takes the shot that pops
+and drops the most, with some randomness, and never looks past the next bubble. Its median is
+par, and the limit is par plus some slack. If par falls outside 8 to 28 shots, or too few runs
+win, the level is drawn again with more or fewer rows. The bot's best run is always within the
+limit, so every level can be won; the tests replay that run for levels 1 to 60.
+
+The difficulty label is the share of the bot's runs that miss the limit:
+
+| Label | Runs that miss |
+| --- | --- |
+| Easy | under 5% |
+| Medium | 5% to 14% |
+| Hard | 15% to 29% |
+| Super Hard | 30% or more |
+
+Hover the label in game to see the number.
+
 ## Development
 
 ```bash
@@ -2130,7 +2187,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -2161,6 +2218,7 @@ src/games/raiders/     Star Raiders: rules in core/sim.ts (fixed steps), endless
 src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps), the town in core/town.ts, candy mode in candy/
 src/games/sweets/      Sweet Swap: squares and falling in core/board.ts, powers in core/specials.ts, a play in core/game.ts, the bot in core/bot.ts
 src/games/pins/        Pin Drop: physics and rules in core/sim.ts (fixed steps), tanks in core/levels.ts, pull orders in core/solver.ts
+src/games/bubbles/     Bubble Pop: the staggered grid in core/board.ts, shot paths in core/aim.ts, a play in core/game.ts, the bot in core/bot.ts
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 
