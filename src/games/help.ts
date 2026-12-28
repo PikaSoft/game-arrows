@@ -507,6 +507,36 @@ export const HELP: Record<string, Help> = {
       'In Endless, a new row pushes in after every few shots that pop nothing: five at first, then fewer as your score climbs. New colours join at 3,000, 10,000 and 25,000 points. Emptying the board earns 500.',
     ],
   },
+  slings: {
+    goal: 'Fling chicks from the slingshot and knock out every fox before you run out.',
+    tips: [
+      'Drag back anywhere, aim along the dots and let go. Knock out every fox to win.',
+      'A longer pull throws further. Drag back to where you started to put the chick back.',
+      'Straw breaks easily, wood takes a few knocks and stone hardly minds.',
+      'You do not have to hit a fox. Knock away what holds up the roof and let it fall on them.',
+      'Blue chicks split into three. Tap the screen while one is in the air.',
+      'Red chicks dash. Tap in the air to shoot straight ahead, fast enough to smash wood.',
+      'Black chicks explode. Tap to set one off, or let it go off by itself just after it lands.',
+      'Every tenth level is a landmark: a special fort built by hand.',
+      'Chicks go in the order they stand in line, and each power works once. Blue and red ones must be tapped before they hit anything.',
+      'The fewer chicks you throw, the more stars you earn. The hint starts the level again and shows a good first throw, but leaves two stars at most.',
+      'Turn your phone sideways for a bigger view. You can turn it at any time.',
+    ],
+  },
+  screws: {
+    goal: 'Drop every plate off the board by moving its screws to other holes. The screws themselves stay.',
+    tips: [
+      'Tap a screw to lift it, then tap an empty hole to move it there. Take the screws out of the plate to drop it.',
+      'A plate on one screw swings. It can uncover a hole, or cover one. A covered hole takes no screw.',
+      'Where a hole in a plate lines up with a hole in the board, a screw goes through both and holds the plate.',
+      'Plates bump into any screw that does not go through them. If a falling plate gets caught, move the screw that caught it.',
+      'Plates of the same layer bump into each other. A plate on another layer slides over or under.',
+      'Dotted rings mark board holes that a plate is covering. Plan how to uncover them.',
+      'Holes are scarce, so leave each screw where it blocks nothing. A screw in a plate\'s own hole has to come out again.',
+      'Finish within par for three stars. Undo is free and unlimited, and undone moves do not count.',
+      'Each hint costs a star. It shows the next move, after going back to a position that can still be won in par if you have strayed.',
+    ],
+  },
   apart: {
     goal: 'Take the whole model apart. Every screw goes into a box of its colour; three fill a box, and the next box takes its place.',
     tips: [

@@ -45,7 +45,9 @@ and art for each one and don't copy a specific existing game.
 | 31 | ~~[Pin Drop](#31-pin-drop)~~ | Physics puzzle | Casual | Medium | **Built** (`src/games/pins/`) |
 | 32 | ~~[Loose Thread](#32-loose-thread)~~ | Colour sorting | Casual | Large | **Built** (`src/games/yarn/`) |
 | 33 | ~~[Bubble Pop](#33-bubble-pop)~~ | Aim and match | Casual | Medium | **Built** (`src/games/bubbles/`) |
-| 34 | ~~[Take Apart](#34-take-apart)~~ | Colour sorting | Casual | Large | **Built** (`src/games/apart/`) |
+| 34 | ~~[Chick Flick](#34-chick-flick)~~ | Slingshot | Casual | Large | **Built** (`src/games/slings/`) |
+| 35 | ~~[Unscrewed](#35-unscrewed)~~ | Physics puzzle | Closest | Large | **Built** (`src/games/screws/`) |
+| 36 | ~~[Take Apart](#36-take-apart)~~ | Colour sorting | Casual | Large | **Built** (`src/games/apart/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1334,7 +1336,39 @@ levels with goals and a limited number of bubbles, plus an endless board.
 
 ---
 
-## 34. Take Apart
+## 34. Chick Flick
+
+> **Built.** Chick Flick is in the collection (`src/games/slings/`, route `#/slings`). See the
+> Chick Flick section of the README for how it works.
+
+**Idea.** Fling chicks from a slingshot at forts of straw, wood and stone, and knock out the
+foxes hiding in them.
+
+**Not built yet**
+
+- More chicks, such as one that drops an egg or one that turns back.
+- Round and three-cornered blocks.
+- Bonus eggs to hit on the way.
+
+---
+
+## 35. Unscrewed
+
+> **Built.** Unscrewed is in the collection (`src/games/screws/`, route `#/screws`). See the
+> Unscrewed section of the README for how it works.
+
+**Idea.** Plates are screwed to a board with a few spare holes. Move the screws from hole to
+hole so the plates swing, uncover more holes and drop off.
+
+**Not built yet**
+
+- Screws of several colours that sort into toolboxes, as a second mode.
+- Locked holes that open once a plate has dropped.
+- Round and odd-shaped plates.
+
+---
+
+## 36. Take Apart
 
 > **Built.** Take Apart is in the collection (`src/games/apart/`, route `#/apart`). See the
 > Take Apart section of the README for how it works.

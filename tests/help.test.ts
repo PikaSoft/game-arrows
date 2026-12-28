@@ -22,18 +22,20 @@ import { pipeSpecFor } from '../src/games/pipes/core/difficulty';
 import { sandSpecFor } from '../src/games/sandglass/core/difficulty';
 import { buildSnakeLevel } from '../src/games/snake/core/levels';
 import { squeezeSpecFor } from '../src/games/squeeze/core/difficulty';
+import { screwsSpecFor } from '../src/games/screws/core/difficulty';
 import { starsSpecFor } from '../src/games/stars/core/difficulty';
 import { sweetsSpecFor } from '../src/games/sweets/core/difficulty';
 import { tonesSpecFor } from '../src/games/tones/core/difficulty';
 import { tentsSpecFor } from '../src/games/tents/core/difficulty';
 import { tumbleSpecFor } from '../src/games/tumble/core/difficulty';
 import { wordsSpecFor } from '../src/games/words/core/difficulty';
+import { slingsSpecFor } from '../src/games/slings/core/difficulty';
 import { apartSpecFor } from '../src/games/apart/core/difficulty';
 import { yarnSpecFor } from '../src/games/yarn/core/difficulty';
 import { buildLevel } from '../src/games/arrows/core/levels';
 import { HELP } from '../src/games/help';
 
-const IDS = ['arrows', 'sandglass', 'snake', 'snake-trails', 'squeeze', 'pipes', 'lines', 'crates', 'lights', 'ice', 'picture', 'numbers', 'tents', 'mines', 'bricks', 'stack', 'lanes', 'merge', 'words', 'stars', 'loop', 'fruit', 'raiders', 'codes', 'beams', 'tones', 'bridges', 'shapes', 'pairs', 'cages', 'pegs', 'tumble', 'flip', 'fence', 'glider', 'hop', 'fall', 'gobble', 'rocks', 'hole', 'sweets', 'pins', 'yarn', 'bubbles', 'apart'];
+const IDS = ['arrows', 'sandglass', 'snake', 'snake-trails', 'squeeze', 'pipes', 'lines', 'crates', 'lights', 'ice', 'picture', 'numbers', 'tents', 'mines', 'bricks', 'stack', 'lanes', 'merge', 'words', 'stars', 'loop', 'fruit', 'raiders', 'codes', 'beams', 'tones', 'bridges', 'shapes', 'pairs', 'cages', 'pegs', 'tumble', 'flip', 'fence', 'glider', 'hop', 'fall', 'gobble', 'rocks', 'hole', 'sweets', 'pins', 'yarn', 'bubbles', 'slings', 'screws', 'apart'];
 
 const SPECS: Record<string, (n: number) => { tip?: string }> = {
   beams: beamSpecFor,
@@ -57,6 +59,7 @@ const SPECS: Record<string, (n: number) => { tip?: string }> = {
   pins: pinsSpecFor,
   pipes: pipeSpecFor,
   sandglass: sandSpecFor,
+  screws: screwsSpecFor,
   apart: apartSpecFor,
   squeeze: squeezeSpecFor,
   stars: starsSpecFor,
@@ -65,6 +68,7 @@ const SPECS: Record<string, (n: number) => { tip?: string }> = {
   tones: tonesSpecFor,
   tumble: tumbleSpecFor,
   words: wordsSpecFor,
+  slings: slingsSpecFor,
   yarn: yarnSpecFor,
 };
 
