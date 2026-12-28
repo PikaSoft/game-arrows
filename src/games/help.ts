@@ -463,6 +463,20 @@ export const HELP: Record<string, Help> = {
       'Endless has no move limit. A sixth colour joins at 10,000 points and a seventh at 30,000, and the game ends when no swap is left. A colour bomb can always be swapped, so save one.',
     ],
   },
+  pins: {
+    goal: 'Pull the pins in the right order so the balls drop into the cup, all of them in colour.',
+    tips: [
+      'Tap a pin to pull it out. Get the coloured balls into the cup.',
+      'Grey balls take the colour of any coloured ball they touch. Mix them before they reach the cup: a grey ball in the cup ends the try.',
+      'Pins never go back in, so think about the order. Wait for the balls to settle before you pull the next one.',
+      'Balls roll down slanted pins. Where two cross, pulling one turns the other into a ramp.',
+      'A bomb goes off when it touches a ball or a spike. Drop it on a spike while a pin still shields the balls.',
+      'Big balls do not fit through the neck. Drop them on a spike to burst them into small ones.',
+      'You pass once enough balls are in the cup; the dotted line on it marks the goal. Press Finish to stop there, or pull more pins for more stars.',
+      'Pins and walls shield balls from a blast. A spike standing on a pin leaves with that pin.',
+      'Save nearly every ball for three stars. The hint starts the level again and shows the first pin to pull, but leaves two stars at most.',
+    ],
+  },
   yarn: {
     goal: 'Unravel the whole knitted model. Every pull winds one spool of yarn; three spools of a colour fill a basket, and the next basket takes its place.',
     tips: [

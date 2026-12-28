@@ -40,6 +40,7 @@ import { createSqueeze } from './games/squeeze/ui';
 import { createStars } from './games/stars/ui';
 import { createStack } from './games/stack/ui';
 import { createSweets } from './games/sweets/ui';
+import { createPins } from './games/pins/ui';
 import { HELP } from './games/help';
 import { GameModule, Shell } from './games/types';
 import { hubLogo, starIcon } from './shared/icons';
@@ -324,6 +325,7 @@ games.push(
   createRocks(shell),
   createHole(shell),
   createSweets(shell),
+  createPins(shell),
   createYarn(shell),
 );
 
