@@ -1934,12 +1934,17 @@ down, piece by piece, into the hole. There is no clock, no rivals and no way to 
   The next plate opens from there, without a stop. Turn off "Candy finishes by itself" in the
   game's settings to eat every last piece yourself; the HUD then counts the pieces left from
   90% on. The switch works part way through a plate, and resetting progress leaves it alone.
-- **Worlds:** each plate belongs to one of seven, in turn, with its own colours, structures
-  and physics: Candy Party, Domino Dash (rings of dominoes), Jelly Jungle (bouncy), Frosty
-  Parlour (slippery), Sugar City, Moon Cake (low gravity) and Castle Siege (ringed by walls).
+- **Worlds:** each plate belongs to one of 21, in turn, with its own colours, structures and
+  physics: Candy Party, Domino Dash (rings of dominoes), Jelly Jungle (bouncy), Frosty Parlour
+  (slippery), Sugar City, Moon Cake (low gravity), Castle Siege (ringed by walls), Bakery
+  Street, Skittle Alley, Cocoa Canyon, Rocket Range (light gravity), Snow Day (icy), Carnival
+  (fenced with candy canes), Biscuit Maze (walls), Pagoda Garden, Bouncy Castle (the bounciest),
+  Jawbreaker Giant (heavy gravity), Royal Court, Lighthouse Bay (slick, with a fence), Midnight
+  Market (dominoes) and Sugar Olympus (walls).
 - **Plates** are endless, and the same for everyone. They go from about 110 pieces to 520 at
-  plate 17, and their biggest candy from 1.7 to 4 times ordinary size. Each time a world
-  comes round its centrepiece changes.
+  plate 17, and their biggest candy from 1.7 to 4 times ordinary size. There are 29 kinds of
+  structure. Each world has four centrepieces and shows the next one each time it comes round,
+  so the first 84 plates are all different pairings of world and centrepiece.
 - **Kept:** the plate you are on and how many pieces you have eaten. A plate left part way
   through starts from the beginning.
 

@@ -1,61 +1,15 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { budgetFor, buildPlate, MAX_HEIGHT, MAX_PIECES, Piece, Plate, START, WORLDS } from '../src/games/hole/candy/build';
-import { hit, touch } from '../src/games/hole/candy/physics';
-import { Body, CandySim, State, STEP_HZ } from '../src/games/hole/candy/sim';
+import { budgetFor, buildPlate, MAX_HEIGHT, MAX_PIECES, Piece, START, STRUCTURES, WORLDS, worldFor } from '../src/games/hole/candy/build';
+import { CandySim, State, STEP_HZ } from '../src/games/hole/candy/sim';
+import { cube, overlap, plateOf, playOut, run } from './holeCandyKit';
 import { CANDY_KEY, loadCandy, resetCandy, saveCandy } from '../src/games/hole/game/storage';
 
-const cube = (x: number, y: number, z: number, h = 0.4): Piece => ({ shape: 'box', x, y, z, hx: h, hy: h, hz: h, yaw: 0, look: 0, color: '#ffffff' });
-/** Far away, so the plate isn't finished off while a test looks at something else. */
-const ballast = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => cube(-8 + i, -8, 0.9, 0.9 / 2)).map((p) => ({ ...p, z: p.hz }));
-const plateOf = (pieces: Piece[]): Plate => ({ pieces: [...pieces, ...ballast], radius: 14, height: 8, name: 'Test', world: WORLDS[0] });
-const run = (s: CandySim, seconds: number) => {
-  for (let k = 0; k < seconds * STEP_HZ; k++) s.step();
-};
-
-/** How far the worst pair of bodies is inside each other. */
-function overlap(bodies: Body[]): number {
-  let worst = 0;
-  for (const a of bodies) for (const b of bodies) {
-    if (a.id >= b.id || Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) > a.reach + b.reach || !touch(a, b)) continue;
-    for (let k = 0; k < hit.n; k++) worst = Math.max(worst, -hit.sep[k]);
-  }
-  return worst;
-}
-
-/** Head for the nearest piece that fits until the plate is clear. Returns seconds. */
-function playOut(s: CandySim, limit: number): number {
-  const skip = new Map<number, number>();
-  let [at, since] = [-1, 0];
-  let hung = new Set<number>();
-  for (let k = 0; k < limit * STEP_HZ; k++) {
-    let best = Infinity;
-    let next = -1;
-    for (const b of s.bodies) {
-      if (b.state >= State.Falling || b.z - b.reach > 0.6 || !s.fits(b) || (skip.get(b.id) ?? 0) > k) continue;
-      const d = Math.hypot(b.x - s.x, b.y - s.y);
-      if (d >= best) continue;
-      [best, next] = [d, b.id];
-      s.setMove((b.x - s.x) * 2, (b.y - s.y) * 2);
-    }
-    if (next < 0) s.setMove(-s.x, -s.y);
-    // Crossing a wide plate takes a while; only time spent over the piece counts against it.
-    if (next !== at || best > s.r) [at, since] = [next, k];
-    // Out of reach on top of something: try another for a while.
-    else if (k - since > 120) skip.set(at, k + 600);
-    if (s.step().cleared) return k / STEP_HZ;
-    // A step or two may pass between one piece leaving and the next waking.
-    if (k % 15 === 0) {
-      const now = new Set(floating(s).map((b) => b.id));
-      expect([...now].filter((i) => hung.has(i))).toEqual([]);
-      hung = now;
-    }
-  }
-  return Infinity;
-}
+/** Plates before a world comes round to a centrepiece it has had. */
+const PLATES = WORLDS.length * 4;
 
 describe('candy plates', () => {
   test('every plate stands up by itself, within its limits', () => {
-    for (let n = 1; n <= 50; n++) {
+    for (let n = 1; n <= PLATES; n++) {
       const s = new CandySim(n);
       const bad = s.bodies.filter((b) => !s.held(b));
       expect(bad.map((b) => [b.shape, b.x, b.y, b.z]), `plate ${n}: ${s.plate.name}`).toEqual([]);
@@ -77,6 +31,16 @@ describe('candy plates', () => {
       expect(buildPlate(i + 1 + WORLDS.length).name).toBe(w.structures[1]);
     });
     expect(buildPlate(7)).toEqual(buildPlate(7));
+  });
+
+  test('no two plates share a world and a centrepiece until every world has shown all of its own', () => {
+    expect(WORLDS.length).toBe(21);
+    expect(new Set(WORLDS.map((w) => w.name)).size).toBe(WORLDS.length);
+    for (const w of WORLDS) expect(new Set(w.structures).size, w.name).toBe(4);
+    const seen = new Set(Array.from({ length: PLATES }, (_, i) => `${worldFor(i + 1).name}: ${buildPlate(i + 1).name}`));
+    expect(seen.size).toBe(PLATES);
+    // Nothing is built that is never shown, nor named and never built.
+    expect(new Set(WORLDS.flatMap((w) => w.structures))).toEqual(new Set(STRUCTURES.map((s) => s.name)));
   });
 
   test('nothing moves until the hole gets there', () => {
@@ -132,6 +96,15 @@ describe('collapsing', () => {
     expect(s.eatenCount).toBe(5);
   });
 
+  test('a snowman comes down when its bottom ball goes', () => {
+    // At this spot rounding puts the balls a hair further apart than their radii.
+    const plate = buildPlate(12);
+    const s = new CandySim(12, plate);
+    const stacked = s.bodies.filter((b) => b.shape === 'ball' && b.under.some((i) => s.bodies[i].shape === 'ball'));
+    expect(stacked.length).toBeGreaterThan(5);
+    for (const b of stacked) expect(b.near).toEqual(expect.arrayContaining(b.under));
+  });
+
   test('a beam stays on two pillars and drops when one is eaten', () => {
     const beam: Piece = { ...cube(0, 0, 1), hx: 2.6, hz: 0.2 };
     const s = new CandySim(1, plateOf([cube(-2.4, 0, 0.4), cube(2.4, 0, 0.4), beam]));
@@ -159,18 +132,6 @@ describe('collapsing', () => {
     expect(go()).toBe(go());
   });
 });
-
-/** Pieces still in mid-air: with nothing at rest under them, nor stuck to a neighbour that has. */
-function floating(s: CandySim): Body[] {
-  const still = s.bodies.filter((b) => b.state === State.Standing || b.state === State.Resting);
-  const bare = still.filter((b) => {
-    const m = b.m;
-    const tall = b.shape === 'ball' ? b.hx : b.shape === 'box' ? Math.abs(m[6]) * b.hx + Math.abs(m[7]) * b.hy + Math.abs(m[8]) * b.hz : Math.abs(m[8]) * b.hz + b.round * Math.sqrt(Math.max(0, 1 - m[8] ** 2));
-    if (b.z - tall < 0.06) return false;
-    return !still.some((o) => o !== b && Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z) < o.reach + b.reach && touch(b, o) && hit.nz > 0.2);
-  });
-  return bare.filter((b) => b.state === State.Resting || !b.near.some((i) => s.bodies[i].state === State.Standing && !bare.includes(s.bodies[i])));
-}
 
 describe('falling', () => {
   test('a piece at rest falls when what it lies on goes', () => {
@@ -227,7 +188,7 @@ describe('balance', () => {
   });
 
   test('every plate is in balance to begin with', () => {
-    for (let n = 1; n <= 30; n++) {
+    for (let n = 1; n <= PLATES; n++) {
       const s = new CandySim(n);
       s.x = 1000;
       const parts = new Set(s.bodies.map((b) => b.part));

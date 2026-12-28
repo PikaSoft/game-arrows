@@ -440,7 +440,7 @@ export const HELP: Record<string, Help> = {
       'Candy: start with small sweets. The ring round the hole fills as you eat, and when it is full you grow a size. Candy that has just become small enough lights up.',
       'Candy: a structure stands while its weight is over its foot. Eat the foot from one side and the whole thing tips over towards you, on to whatever is in the way.',
       'Candy: glowing treats have powers. The burst blows everything near it away, and the arrow makes you a giant for a while.',
-      'Candy: there are seven worlds, some bouncy, slippery or with low gravity. At 90% eaten the hole swells up and takes the rest, plate and all.',
+      'Candy: there are 21 worlds, some bouncy, some slippery, some with light or heavy gravity. Each has four centrepieces, so the first 84 plates are all different. At 90% eaten the hole swells up and takes the rest, plate and all.',
       'Candy: to eat every last piece yourself, turn off "Candy finishes by itself" in Settings.',
       'Candy: your plate is saved, and you start it from the beginning when you come back. The restart button builds it again.',
       'Keys: arrows or W, A, S and D to move, Space or P to pause.',

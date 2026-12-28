@@ -198,7 +198,8 @@ export class CandySim {
     }
     for (const a of this.bodies) {
       for (const b of this.bodies) {
-        const gap = a.reach + b.reach;
+        // A hair over, or rounding parts a ball from the ball it stands on and leaves it in the air.
+        const gap = a.reach + b.reach + 1e-6;
         if (b.id <= a.id || (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2 > gap * gap || !touch(a, b)) continue;
         a.near.push(b.id);
         b.near.push(a.id);
