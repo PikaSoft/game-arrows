@@ -13,7 +13,7 @@ export interface YarnSpec {
   /** How often the built-in solution parks a spool in a holding slot, and how many it may use. */
   parking: number;
   slots: number;
-  /** Share of careful random playthroughs that should get stuck. */
+  /** Share of thinking playthroughs (see solver.ts) that should get stuck. */
   target: number;
   tip?: string;
 }
@@ -28,19 +28,19 @@ const TUTORIALS: YarnSpec[] = [
 export function yarnSpecFor(n: number): YarnSpec {
   if (n <= TUTORIAL_COUNT) return TUTORIALS[n - 1];
   const rng = new Rng(n * 6151 + 77);
-  const t = Math.min(1, (n - TUTORIAL_COUNT - 1) / 36);
-  // From 27 spools and 5 colours up to 120 and 8 over the first 40 levels, then varied.
-  const g = t >= 1 ? 0.45 + rng.next() * 0.55 : t;
-  const spools = Math.round(27 + g * 85 + rng.next() * 8);
-  const kinds = Math.min(8, 5 + Math.round(g * 2.6 + rng.next() * 0.8));
-  let target = t >= 1 ? 0.2 + rng.next() * 0.7 : 0.08 + t * 0.6 + rng.next() * 0.15;
+  const t = Math.min(1, (n - TUTORIAL_COUNT - 1) / 26);
+  // From 36 spools and 5 colours up to about 130 and 10 over the first 30 levels, then varied.
+  const g = t >= 1 ? 0.5 + rng.next() * 0.5 : t;
+  const spools = Math.round(36 + g * 86 + rng.next() * 8);
+  const kinds = Math.min(10, 5 + Math.round(g * 4.6 + rng.next() * 0.8));
+  let target = t >= 1 ? 0.4 + rng.next() * 0.5 : 0.04 + t * 0.64 + rng.next() * 0.12;
   // The odd breather.
-  if (rng.next() < 0.1) target = 0.08;
-  return { spools, kinds, parking: 0.2 + target * 0.5, slots: target < 0.3 ? 4 : 5, target };
+  if (n > 10 && rng.next() < 0.08) target = 0.15;
+  return { spools, kinds, parking: 0.35 + target * 0.55, slots: 5, target };
 }
 
-/** Labels from the share of careful random playthroughs that get stuck. */
-export const YARN_THRESHOLDS = [0.2, 0.45, 0.7];
+/** Labels from the share of thinking playthroughs that get stuck. */
+export const YARN_THRESHOLDS = [0.12, 0.35, 0.65];
 
 export function rateYarn(score: number): Difficulty {
   if (score < YARN_THRESHOLDS[0]) return 'Easy';
