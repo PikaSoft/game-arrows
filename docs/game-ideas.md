@@ -42,6 +42,7 @@ and art for each one and don't copy a specific existing game.
 | 28 | ~~[Pair Flip](#28-pair-flip)~~ | Memory | Casual | Small | **Built** (`src/games/flip/`) |
 | 29 | ~~[Cage Sums](#29-cage-sums)~~ | Deduction | Logic | Medium | **Built** (`src/games/cages/`) |
 | 30 | ~~[Sweet Swap](#30-sweet-swap)~~ | Match three | Casual | Medium | **Built** (`src/games/sweets/`) |
+| 31 | ~~[Pin Drop](#31-pin-drop)~~ | Physics puzzle | Casual | Medium | **Built** (`src/games/pins/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1279,3 +1280,19 @@ and a move limit, plus an endless board.
 - Frosting that spreads, or candies locked in place.
 - Goals that bring an item down to the bottom of the board.
 - Candies sliding diagonally round frosting.
+
+---
+
+## 31. Pin Drop
+
+> **Built.** Pin Drop is in the collection (`src/games/pins/`, route `#/pins`). See the
+> Pin Drop section of the README for how it works.
+
+**Idea.** Pull pins out of a tank in the right order, so the balls colour each other, miss
+the bombs and drop into a cup.
+
+**Not built yet**
+
+- Tanks in other shapes, with more than one way out.
+- Several cups that each want their own colour.
+- Pins that only move part of the way.
