@@ -44,6 +44,7 @@ and art for each one and don't copy a specific existing game.
 | 30 | ~~[Sweet Swap](#30-sweet-swap)~~ | Match three | Casual | Medium | **Built** (`src/games/sweets/`) |
 | 31 | ~~[Pin Drop](#31-pin-drop)~~ | Physics puzzle | Casual | Medium | **Built** (`src/games/pins/`) |
 | 32 | ~~[Loose Thread](#32-loose-thread)~~ | Colour sorting | Casual | Large | **Built** (`src/games/yarn/`) |
+| 33 | ~~[Chick Flick](#33-chick-flick)~~ | Slingshot | Casual | Large | **Built** (`src/games/slings/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1313,3 +1314,19 @@ with only five slots for yarn no basket wants yet.
 - More models.
 - Tools that pull a covered patch or clear the slots.
 - Patches knitted shut until a certain basket ships.
+
+---
+
+## 33. Chick Flick
+
+> **Built.** Chick Flick is in the collection (`src/games/slings/`, route `#/slings`). See the
+> Chick Flick section of the README for how it works.
+
+**Idea.** Fling chicks from a slingshot at forts of straw, wood and stone, and knock out the
+foxes hiding in them.
+
+**Not built yet**
+
+- More chicks, such as one that drops an egg or one that turns back.
+- Round and three-cornered blocks.
+- Bonus eggs to hit on the way.
