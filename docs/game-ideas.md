@@ -43,6 +43,7 @@ and art for each one and don't copy a specific existing game.
 | 29 | ~~[Cage Sums](#29-cage-sums)~~ | Deduction | Logic | Medium | **Built** (`src/games/cages/`) |
 | 30 | ~~[Sweet Swap](#30-sweet-swap)~~ | Match three | Casual | Medium | **Built** (`src/games/sweets/`) |
 | 31 | ~~[Pin Drop](#31-pin-drop)~~ | Physics puzzle | Casual | Medium | **Built** (`src/games/pins/`) |
+| 32 | ~~[Loose Thread](#32-loose-thread)~~ | Colour sorting | Casual | Large | **Built** (`src/games/yarn/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1296,3 +1297,19 @@ the bombs and drop into a cup.
 - Tanks in other shapes, with more than one way out.
 - Several cups that each want their own colour.
 - Pins that only move part of the way.
+
+---
+
+## 32. Loose Thread
+
+> **Built.** Loose Thread is in the collection (`src/games/yarn/`, route `#/yarn`). See the
+> Loose Thread section of the README for how it works.
+
+**Idea.** Unravel a knitted 3D model patch by patch and sort the yarn into baskets by colour,
+with only five slots for yarn no basket wants yet.
+
+**Not built yet**
+
+- More models.
+- Tools that pull a covered patch or clear the slots.
+- Patches knitted shut until a certain basket ships.

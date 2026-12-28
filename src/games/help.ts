@@ -477,4 +477,17 @@ export const HELP: Record<string, Help> = {
       'Save nearly every ball for three stars. The hint starts the level again and shows the first pin to pull, but leaves two stars at most.',
     ],
   },
+  yarn: {
+    goal: 'Unravel the whole knitted model. Every pull winds one spool of yarn; three spools of a colour fill a basket, and the next basket takes its place.',
+    tips: [
+      'Tap a knitted patch to unravel it. The yarn winds into the basket of its colour. Drag to turn the model round.',
+      'Yarn that no basket wants waits in one of the five slots. It hops into a basket of its colour as soon as one arrives.',
+      'A patch under another can\'t be pulled until the one on top is gone. Hold a patch to see every layer of yarn in it.',
+      'Pinch or scroll to zoom.',
+      'The next two baskets in line are shown beside the slots. Park their colours first.',
+      'If the slots fill up and no basket wants anything you can reach, you are in a tangle. Undo is free and unlimited.',
+      'The extra basket opens a fourth place for the rest of the level. It costs a star, and so does each hint.',
+      'Every colour has its own shape. Settings can show the shapes on the model as well.',
+    ],
+  },
 };

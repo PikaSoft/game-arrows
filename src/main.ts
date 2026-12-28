@@ -31,6 +31,7 @@ import { createTents } from './games/tents/ui';
 import { createTones } from './games/tones/ui';
 import { createTumble } from './games/tumble/ui';
 import { createWords } from './games/words/ui';
+import { createYarn } from './games/yarn/ui';
 import { createPipes } from './games/pipes/ui';
 import { createSandglass } from './games/sandglass/ui';
 import { createShapes } from './games/shapes/ui';
@@ -325,6 +326,7 @@ games.push(
   createHole(shell),
   createSweets(shell),
   createPins(shell),
+  createYarn(shell),
 );
 
 document.addEventListener('keydown', (e) => {
