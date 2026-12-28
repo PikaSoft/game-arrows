@@ -41,6 +41,7 @@ import { createStars } from './games/stars/ui';
 import { createStack } from './games/stack/ui';
 import { createSweets } from './games/sweets/ui';
 import { createPins } from './games/pins/ui';
+import { createBubbles } from './games/bubbles/ui';
 import { HELP } from './games/help';
 import { GameModule, Shell } from './games/types';
 import { hubLogo, starIcon } from './shared/icons';
@@ -327,6 +328,7 @@ games.push(
   createSweets(shell),
   createPins(shell),
   createYarn(shell),
+  createBubbles(shell),
 );
 
 document.addEventListener('keydown', (e) => {

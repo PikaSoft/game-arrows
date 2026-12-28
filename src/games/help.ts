@@ -490,4 +490,21 @@ export const HELP: Record<string, Help> = {
       'Every colour has its own shape. Settings can show the shapes on the model as well.',
     ],
   },
+  bubbles: {
+    goal: 'Shoot bubbles up the board to match three or more of a colour, and meet the goal before you run out.',
+    tips: [
+      'Drag to aim and let go to shoot. Three or more touching bubbles of one colour pop. Clear them all.',
+      'Bounce shots off the side walls to reach round corners. Tap the launcher to swap in the next bubble.',
+      'Bubbles that lose their hold on the top drop off, for double points. Pop what a bunch hangs from.',
+      'Free the ducklings: pop what holds them up and they float down.',
+      'Reach the score at the top before your bubbles run out. Dropped bubbles are worth twice as much.',
+      'Stones never pop. Drop them by clearing what they hang from.',
+      'A bomb goes off where it lands and clears every bubble up to two away, but not stones.',
+      'A rainbow bubble pops every colour it touches. If it touches none, it stays and matches any colour.',
+      'The dotted line shows where the bubble will go and the ring where it will stop. Drag back down to the launcher to call off a shot.',
+      'Finish within par for three stars. A hint aims a good shot for you, but each one costs a star.',
+      'Keep bubbles above the dashed line. One that stops below it ends the game.',
+      'In Endless, a new row pushes in after every few shots that pop nothing: five at first, then fewer as your score climbs. New colours join at 3,000, 10,000 and 25,000 points. Emptying the board earns 500.',
+    ],
+  },
 };
