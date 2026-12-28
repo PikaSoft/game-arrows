@@ -2134,7 +2134,8 @@ limited number of bubbles, or an endless board.
 
 - **Shooting:** drag to aim and let go to shoot. A dotted line shows the path, bounces off the
   side walls included, and a ring shows where the bubble will stop. Drag back down to the
-  launcher to call the shot off.
+  launcher to call the shot off. On a touch screen the line holds still once the finger pauses,
+  and the small shift as the finger lifts is ignored (`src/games/bubbles/game/steady.ts`).
 - **Swapping:** tap the launcher to swap its bubble with the next one. It costs nothing.
 - **Points:** 10 for each bubble popped, 20 for each one dropped.
 - **Bombs** go off where they land and clear every bubble up to two away, except stones.
