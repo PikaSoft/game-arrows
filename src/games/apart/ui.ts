@@ -1,16 +1,16 @@
 import { fmt } from '../../shared/format';
-import { extraIcons, icons, screwsLogo, starIcon } from '../../shared/icons';
+import { extraIcons, icons, apartLogo, starIcon } from '../../shared/icons';
 import { LevelSource } from '../../shared/levelSource';
 import { GameModule, Shell } from '../types';
 import { buildScrewLevel } from './core/levels';
 import { YarnEvent } from '../yarn/core/rules';
 import { ScrewLevel } from './core/types';
 import { Session } from './game/session';
-import { loadScrews, ScrewsProgress, recordScrewsClear, resetScrews, saveScrews } from './game/storage';
-import { ScrewsRenderer } from './render/renderer';
+import { loadApart, ApartProgress, recordApartClear, resetApart, saveApart } from './game/storage';
+import { ApartRenderer } from './render/renderer';
 
-export function createScrews(shell: Shell): GameModule {
-  const progress: ScrewsProgress = loadScrews();
+export function createApart(shell: Shell): GameModule {
+  const progress: ApartProgress = loadApart();
   const { sfx, openModal, closeModal, modalOpen } = shell;
   const levels = new LevelSource<ScrewLevel>(
     buildScrewLevel,
@@ -19,57 +19,57 @@ export function createScrews(shell: Shell): GameModule {
 
   const root = document.createElement('div');
   root.className = 'game-root';
-  root.id = 'sw-root';
+  root.id = 'ap-root';
   shell.app.append(root);
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector(sel) as T;
 
   root.innerHTML = `
-  <section class="screen home" id="sw-home">
-    <div class="logo">${screwsLogo}</div>
+  <section class="screen home" id="ap-home">
+    <div class="logo">${apartLogo}</div>
     <h1>Take Apart</h1>
     <p>Turn the model round and take out its screws. Sort them into boxes by colour, and watch the parts fall off.</p>
-    <button class="btn" id="sw-play"></button>
-    <button class="btn secondary" id="sw-open-levels">Levels</button>
+    <button class="btn" id="ap-play"></button>
+    <button class="btn secondary" id="ap-open-levels">Levels</button>
     <button class="btn secondary" data-help>How to play</button>
-    <button class="btn secondary" id="sw-settings-home">Settings</button>
-    <button class="btn secondary" id="sw-hub">All puzzles</button>
-    <div class="total" id="sw-total"></div>
+    <button class="btn secondary" id="ap-settings-home">Settings</button>
+    <button class="btn secondary" id="ap-hub">All puzzles</button>
+    <div class="total" id="ap-total"></div>
   </section>
 
-  <section class="screen" id="sw-levels">
+  <section class="screen" id="ap-levels">
     <div class="levels-head">
-      <button class="icon-btn" id="sw-levels-back" aria-label="Back">${icons.back}</button>
+      <button class="icon-btn" id="ap-levels-back" aria-label="Back">${icons.back}</button>
       <h2>Take Apart</h2>
     </div>
-    <div class="level-grid" id="sw-grid"></div>
+    <div class="level-grid" id="ap-grid"></div>
   </section>
 
-  <section class="screen" id="sw-game">
+  <section class="screen" id="ap-game">
     <header class="topbar">
-      <button class="icon-btn" id="sw-back" aria-label="Back">${icons.back}</button>
-      <div class="title"><b id="sw-title"></b><span id="sw-diff"></span></div>
-      <button class="icon-btn" id="sw-restart" aria-label="Restart level">${icons.restart}</button>
-      <button class="icon-btn" id="sw-theme" aria-label="Change colours">${icons.palette}</button>
+      <button class="icon-btn" id="ap-back" aria-label="Back">${icons.back}</button>
+      <div class="title"><b id="ap-title"></b><span id="ap-diff"></span></div>
+      <button class="icon-btn" id="ap-restart" aria-label="Restart level">${icons.restart}</button>
+      <button class="icon-btn" id="ap-theme" aria-label="Change colours">${icons.palette}</button>
       <button class="icon-btn" data-help aria-label="How to play">${icons.help}</button>
-      <button class="icon-btn" id="sw-settings" aria-label="Settings">${icons.gear}</button>
+      <button class="icon-btn" id="ap-settings" aria-label="Settings">${icons.gear}</button>
     </header>
     <div class="hud">
-      <button class="icon-btn" id="sw-undo" aria-label="Undo">${extraIcons.undo}</button>
-      <div class="stats" id="sw-stats"></div>
-      <div class="timer" id="sw-timer">0:00</div>
-      <button class="icon-btn" id="sw-hint" aria-label="Hint">${icons.bulb}<span class="badge" id="sw-hint-count"></span></button>
+      <button class="icon-btn" id="ap-undo" aria-label="Undo">${extraIcons.undo}</button>
+      <div class="stats" id="ap-stats"></div>
+      <div class="timer" id="ap-timer">0:00</div>
+      <button class="icon-btn" id="ap-hint" aria-label="Hint">${icons.bulb}<span class="badge" id="ap-hint-count"></span></button>
     </div>
-    <p class="tip" id="sw-tip"></p>
-    <div class="stage" id="sw-stage">
-      <canvas id="sw-board"></canvas>
-      <canvas id="sw-top"></canvas>
-      <div class="loading" id="sw-loading" hidden>Building the model…</div>
+    <p class="tip" id="ap-tip"></p>
+    <div class="stage" id="ap-stage">
+      <canvas id="ap-board"></canvas>
+      <canvas id="ap-top"></canvas>
+      <div class="loading" id="ap-loading" hidden>Building the model…</div>
     </div>
   </section>`;
 
   // The flat canvas lies over the model and takes every touch.
-  const canvas = $<HTMLCanvasElement>('#sw-top');
-  const renderer = new ScrewsRenderer($<HTMLCanvasElement>('#sw-board'), canvas, shell.theme());
+  const canvas = $<HTMLCanvasElement>('#ap-top');
+  const renderer = new ApartRenderer($<HTMLCanvasElement>('#ap-board'), canvas, shell.theme());
   renderer.shapes = progress.shapes;
   shell.onTheme((t) => {
     renderer.theme = t;
@@ -79,7 +79,7 @@ export function createScrews(shell: Shell): GameModule {
   // ---------- Screens ----------
   type ScreenId = 'home' | 'levels' | 'game';
   function show(id: ScreenId) {
-    shell.show(`sw-${id}`);
+    shell.show(`ap-${id}`);
     if (id === 'home') renderHome();
     if (id === 'levels') renderLevels();
     if (id === 'game') requestAnimationFrame(() => renderer.resize());
@@ -88,13 +88,13 @@ export function createScrews(shell: Shell): GameModule {
   const totalStars = () => Object.values(progress.levels).reduce((s, l) => s + l.stars, 0);
 
   function renderHome() {
-    $('#sw-play').textContent = progress.current === 1 && !progress.levels[1] ? 'Play' : `Play level ${progress.current}`;
+    $('#ap-play').textContent = progress.current === 1 && !progress.levels[1] ? 'Play' : `Play level ${progress.current}`;
     const t = totalStars();
-    $('#sw-total').innerHTML = t ? `${starIcon(true)} ${t} stars collected` : '';
+    $('#ap-total').innerHTML = t ? `${starIcon(true)} ${t} stars collected` : '';
   }
 
   function renderLevels() {
-    const grid = $('#sw-grid');
+    const grid = $('#ap-grid');
     const tiles: string[] = [];
     for (let n = 1; n <= progress.unlocked + 1; n++) {
       if (n > progress.unlocked) {
@@ -110,21 +110,21 @@ export function createScrews(shell: Shell): GameModule {
     grid.querySelector('.current')?.scrollIntoView({ block: 'center' });
   }
 
-  $('#sw-grid').addEventListener('click', (e) => {
+  $('#ap-grid').addEventListener('click', (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-level]');
     if (t) startLevel(Number(t.dataset.level));
   });
-  $('#sw-play').addEventListener('click', () => startLevel(progress.current));
-  $('#sw-open-levels').addEventListener('click', () => show('levels'));
-  $('#sw-levels-back').addEventListener('click', () => show('home'));
-  $('#sw-back').addEventListener('click', () => {
+  $('#ap-play').addEventListener('click', () => startLevel(progress.current));
+  $('#ap-open-levels').addEventListener('click', () => show('levels'));
+  $('#ap-levels-back').addEventListener('click', () => show('home'));
+  $('#ap-back').addEventListener('click', () => {
     closeModal();
     show('home');
   });
-  $('#sw-settings-home').addEventListener('click', shell.openSettings);
-  $('#sw-settings').addEventListener('click', shell.openSettings);
-  $('#sw-hub').addEventListener('click', shell.goHub);
-  $('#sw-theme').addEventListener('click', shell.cycleTheme);
+  $('#ap-settings-home').addEventListener('click', shell.openSettings);
+  $('#ap-settings').addEventListener('click', shell.openSettings);
+  $('#ap-hub').addEventListener('click', shell.goHub);
+  $('#ap-theme').addEventListener('click', shell.cycleTheme);
 
   // ---------- Game ----------
   let session: Session | null = null;
@@ -136,7 +136,7 @@ export function createScrews(shell: Shell): GameModule {
     closeModal();
     show('game');
     if (!renderer.works) {
-      const note = $('#sw-loading');
+      const note = $('#ap-loading');
       note.hidden = false;
       note.textContent = 'Take Apart needs WebGL 2, which this browser does not have.';
       return;
@@ -144,21 +144,21 @@ export function createScrews(shell: Shell): GameModule {
     const token = ++loadToken;
     session = null;
     renderer.setSession(null);
-    $('#sw-title').textContent = `Level ${n}`;
-    $('#sw-diff').textContent = '';
-    $('#sw-tip').textContent = '';
-    $('#sw-stats').textContent = '';
-    $('#sw-loading').hidden = false;
+    $('#ap-title').textContent = `Level ${n}`;
+    $('#ap-diff').textContent = '';
+    $('#ap-tip').textContent = '';
+    $('#ap-stats').textContent = '';
+    $('#ap-loading').hidden = false;
     const level = await levels.get(n);
     if (token !== loadToken) return;
-    $('#sw-loading').hidden = true;
+    $('#ap-loading').hidden = true;
     beginSession(level);
     void levels.get(n + 1); // warm up the next one
   }
 
   function beginSession(level: ScrewLevel) {
     session = new Session(level);
-    const diffEl = $('#sw-diff');
+    const diffEl = $('#ap-diff');
     diffEl.textContent = level.difficulty;
     diffEl.className = `diff-${level.difficulty.split(' ')[0]}`;
     diffEl.title = level.score !== undefined ? `${Math.round(level.score * 100)}% of playthroughs that think one pull ahead get stuck` : '';
@@ -166,7 +166,7 @@ export function createScrews(shell: Shell): GameModule {
     lastTick = performance.now();
     renderer.setSession(session);
     // Fill the tip first: it changes the stage's height, which resize() measures.
-    $('#sw-tip').textContent = level.tip ?? '';
+    $('#ap-tip').textContent = level.tip ?? '';
     renderer.resize();
     updateHud();
   }
@@ -174,14 +174,14 @@ export function createScrews(shell: Shell): GameModule {
   function updateHud() {
     const s = session;
     if (!s) return;
-    $('#sw-stats').innerHTML = `Screws left <b>${s.left}</b> of ${s.total}`;
-    $<HTMLButtonElement>('#sw-undo').disabled = !s.canUndo || s.won;
-    $('#sw-hint-count').textContent = String(s.hints);
-    $<HTMLButtonElement>('#sw-hint').disabled = s.hints === 0 || s.won;
+    $('#ap-stats').innerHTML = `Screws left <b>${s.left}</b> of ${s.total}`;
+    $<HTMLButtonElement>('#ap-undo').disabled = !s.canUndo || s.won;
+    $('#ap-hint-count').textContent = String(s.hints);
+    $<HTMLButtonElement>('#ap-hint').disabled = s.hints === 0 || s.won;
     updateTimer();
   }
   function updateTimer() {
-    if (session) $('#sw-timer').textContent = fmt(session.elapsedMs);
+    if (session) $('#ap-timer').textContent = fmt(session.elapsedMs);
   }
 
   /** After any change to the rules' state. `wait` lets the last box leave first. */
@@ -311,7 +311,7 @@ export function createScrews(shell: Shell): GameModule {
     act(res);
   }
 
-  $('#sw-undo').addEventListener('click', undo);
+  $('#ap-undo').addEventListener('click', undo);
   function undo() {
     const s = session;
     if (!s || !s.undo()) return;
@@ -320,7 +320,7 @@ export function createScrews(shell: Shell): GameModule {
     afterMove();
   }
 
-  $('#sw-hint').addEventListener('click', () => {
+  $('#ap-hint').addEventListener('click', () => {
     const s = session;
     if (!s) return;
     const h = s.hint();
@@ -368,7 +368,7 @@ export function createScrews(shell: Shell): GameModule {
 
   function showStuck() {
     const s = session;
-    if (!s || !s.stuck || modalOpen() || !$('#sw-game').classList.contains('active')) return;
+    if (!s || !s.stuck || modalOpen() || !$('#ap-game').classList.contains('active')) return;
     openModal(
       `<h2>Out of holes</h2>
        <p>The spare holes are full and no box wants any screw you can reach. Undo is free; an extra hole or box costs a star.</p>
@@ -396,14 +396,14 @@ export function createScrews(shell: Shell): GameModule {
     closeModal();
     beginSession(session.level);
   }
-  $('#sw-restart').addEventListener('click', restartLevel);
+  $('#ap-restart').addEventListener('click', restartLevel);
 
   function showWin() {
     const s = session;
     if (!s || winShown || !s.won) return;
     winShown = true;
     const stars = s.stars();
-    const { newBestTime, prev } = recordScrewsClear(progress, s.level.number, stars, s.elapsedMs);
+    const { newBestTime, prev } = recordApartClear(progress, s.level.number, stars, s.elapsedMs);
     sfx.chime();
     renderer.celebrate();
     shell.vibrate([20, 60, 20]);
@@ -441,7 +441,7 @@ export function createScrews(shell: Shell): GameModule {
   // Re-measure whenever the stage changes size (window resize, the tip or HUD reflowing).
   new ResizeObserver(() => {
     if (session) renderer.resize();
-  }).observe($('#sw-stage'));
+  }).observe($('#ap-stage'));
 
   setInterval(() => {
     const now = performance.now();
@@ -456,7 +456,7 @@ export function createScrews(shell: Shell): GameModule {
   }, 200);
 
   // Hook for automated browser tests.
-  (window as unknown as { __screws: unknown }).__screws = {
+  (window as unknown as { __apart: unknown }).__apart = {
     get session() {
       return session;
     },
@@ -465,10 +465,10 @@ export function createScrews(shell: Shell): GameModule {
   };
 
   return {
-    id: 'screws',
+    id: 'apart',
     name: 'Take Apart',
     tagline: 'Unscrew a 3D model piece by piece and sort the screws into boxes.',
-    icon: screwsLogo,
+    icon: apartLogo,
     summary: () => {
       const started = Object.keys(progress.levels).length > 0;
       return { status: started ? `Level ${progress.current}` : 'Start playing', stars: totalStars() };
@@ -479,13 +479,13 @@ export function createScrews(shell: Shell): GameModule {
       session = null;
       renderer.setSession(null);
     },
-    resetProgress: () => resetScrews(progress),
+    resetProgress: () => resetApart(progress),
     settings: () => ({
-      html: `<div class="setting"><span>Shapes on the screws</span><button class="switch" role="switch" id="sw-shapes" aria-label="Shapes on the screws" aria-checked="${progress.shapes}"></button></div>`,
+      html: `<div class="setting"><span>Shapes on the screws</span><button class="switch" role="switch" id="ap-shapes" aria-label="Shapes on the screws" aria-checked="${progress.shapes}"></button></div>`,
       bind: (card) => {
-        card.querySelector<HTMLButtonElement>('#sw-shapes')!.addEventListener('click', (e) => {
+        card.querySelector<HTMLButtonElement>('#ap-shapes')!.addEventListener('click', (e) => {
           progress.shapes = renderer.shapes = !progress.shapes;
-          saveScrews(progress);
+          saveApart(progress);
           renderer.invalidate();
           (e.currentTarget as HTMLElement).setAttribute('aria-checked', String(progress.shapes));
         });

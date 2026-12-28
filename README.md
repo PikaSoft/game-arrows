@@ -2211,7 +2211,7 @@ first 30, then vary. Small models have room for fewer screws.
 
 Boxes, spare holes and covered screws follow the same rules as Loose Thread, so the two games
 share `yarn/core/rules.ts` and `yarn/core/solver.ts`. The generator
-(`src/games/screws/core/levels.ts`) also colours screws by playing the level forwards, which
+(`src/games/apart/core/levels.ts`) also colours screws by playing the level forwards, which
 proves that it can be won. On harder levels that playthrough goes for screws it has just
 uncovered, so more of the ones in plain sight at the start are best left alone.
 
@@ -2249,7 +2249,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode, Loose Thread and Take Apart). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1`, `screws.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1`, `apart.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -2281,7 +2281,7 @@ src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps
 src/games/sweets/      Sweet Swap: squares and falling in core/board.ts, powers in core/specials.ts, a play in core/game.ts, the bot in core/bot.ts
 src/games/pins/        Pin Drop: physics and rules in core/sim.ts (fixed steps), tanks in core/levels.ts, pull orders in core/solver.ts
 src/games/bubbles/     Bubble Pop: the staggered grid in core/board.ts, shot paths in core/aim.ts, a play in core/game.ts, the bot in core/bot.ts
-src/games/screws/      Take Apart: shapes in core/solids.ts, models in core/models.ts, screw places and what covers them in core/fit.ts; box rules shared with yarn/
+src/games/apart/      Take Apart: shapes in core/solids.ts, models in core/models.ts, screw places and what covers them in core/fit.ts; box rules shared with yarn/
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 

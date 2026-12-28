@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/shared/rng';
-import { screwSpecFor } from '../src/games/screws/core/difficulty';
-import { CLEAR, fitOf, hangingOff } from '../src/games/screws/core/fit';
-import { modelFor } from '../src/games/screws/core/levels';
-import { MODELS } from '../src/games/screws/core/models';
-import { box, cast, cyl, HEAD, place, targetOf } from '../src/games/screws/core/solids';
-import { buildScrewLevel } from '../src/games/screws/core/levels';
-import { Session } from '../src/games/screws/game/session';
+import { apartSpecFor } from '../src/games/apart/core/difficulty';
+import { CLEAR, fitOf, hangingOff } from '../src/games/apart/core/fit';
+import { modelFor } from '../src/games/apart/core/levels';
+import { MODELS } from '../src/games/apart/core/models';
+import { box, cast, cyl, HEAD, place, targetOf } from '../src/games/apart/core/solids';
+import { buildScrewLevel } from '../src/games/apart/core/levels';
+import { Session } from '../src/games/apart/game/session';
 import { moves } from '../src/games/yarn/core/rules';
 import { add, norm, sub, V3 } from '../src/games/yarn/core/surface';
 
@@ -113,7 +113,7 @@ describe('screw levels', () => {
   });
 
   it('gets harder, near its targets', () => {
-    for (const l of sample) expect(Math.abs(l.score! - screwSpecFor(l.number).target)).toBeLessThan(0.25);
+    for (const l of sample) expect(Math.abs(l.score! - apartSpecFor(l.number).target)).toBeLessThan(0.25);
     expect(sample[5].score!).toBeGreaterThan(sample[3].score! + 0.3);
   });
 

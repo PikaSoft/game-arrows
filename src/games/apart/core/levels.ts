@@ -4,7 +4,7 @@ import { makeQueue } from '../../yarn/core/levels';
 import { isCovered, layersLeft, pull, Puzzle, start } from '../../yarn/core/rules';
 import { stuckShare } from '../../yarn/core/solver';
 import { FILL } from '../../yarn/core/types';
-import { rateScrews, screwSpecFor, ScrewSpec, TUTORIAL_COUNT } from './difficulty';
+import { rateScrews, apartSpecFor, ScrewSpec, TUTORIAL_COUNT } from './difficulty';
 import { Fit, fitOf, hangingOff } from './fit';
 import { MODELS, ScrewModel } from './models';
 import { ScrewLevel } from './types';
@@ -84,7 +84,7 @@ export function modelFor(n: number): ScrewModel {
 }
 
 export function buildScrewLevel(n: number): ScrewLevel {
-  const spec = screwSpecFor(n);
+  const spec = apartSpecFor(n);
   const rng = new Rng(n * 6421 + 19);
   const model = MODELS.find((m) => m.id === spec.model) ?? modelFor(n);
   const fit = fitOf(model);

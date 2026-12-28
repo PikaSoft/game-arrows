@@ -45,7 +45,7 @@ and art for each one and don't copy a specific existing game.
 | 31 | ~~[Pin Drop](#31-pin-drop)~~ | Physics puzzle | Casual | Medium | **Built** (`src/games/pins/`) |
 | 32 | ~~[Loose Thread](#32-loose-thread)~~ | Colour sorting | Casual | Large | **Built** (`src/games/yarn/`) |
 | 33 | ~~[Bubble Pop](#33-bubble-pop)~~ | Aim and match | Casual | Medium | **Built** (`src/games/bubbles/`) |
-| 34 | ~~[Take Apart](#34-take-apart)~~ | Colour sorting | Casual | Large | **Built** (`src/games/screws/`) |
+| 34 | ~~[Take Apart](#34-take-apart)~~ | Colour sorting | Casual | Large | **Built** (`src/games/apart/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1336,7 +1336,7 @@ levels with goals and a limited number of bubbles, plus an endless board.
 
 ## 34. Take Apart
 
-> **Built.** Take Apart is in the collection (`src/games/screws/`, route `#/screws`). See the
+> **Built.** Take Apart is in the collection (`src/games/apart/`, route `#/apart`). See the
 > Take Apart section of the README for how it works.
 
 **Idea.** Unscrew a 3D model piece by piece and sort the screws into boxes by colour, with only

@@ -192,7 +192,7 @@ function turnBy([x, y, z]: V3, a: number): Float32Array {
 const STILL = turnBy([0, 1, 0], 0);
 
 /** Draws the model in WebGL 2, with the boxes, holes and flying screws on a flat canvas over it. */
-export class ScrewsRenderer {
+export class ApartRenderer {
   /** Show each colour's shape on the screws in the model, in place of the slots. */
   shapes = false;
   private gl: WebGL2RenderingContext | null;

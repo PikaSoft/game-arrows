@@ -507,7 +507,7 @@ export const HELP: Record<string, Help> = {
       'In Endless, a new row pushes in after every few shots that pop nothing: five at first, then fewer as your score climbs. New colours join at 3,000, 10,000 and 25,000 points. Emptying the board earns 500.',
     ],
   },
-  screws: {
+  apart: {
     goal: 'Take the whole model apart. Every screw goes into a box of its colour; three fill a box, and the next box takes its place.',
     tips: [
       'Tap a screw to take it out. It goes into the box of its colour. Drag to turn the model round.',

@@ -25,7 +25,7 @@ const TUTORIALS: ScrewSpec[] = [
 ];
 
 /** What level n should look like. Same n, same spec, on every device. */
-export function screwSpecFor(n: number): ScrewSpec {
+export function apartSpecFor(n: number): ScrewSpec {
   if (n <= TUTORIAL_COUNT) return TUTORIALS[n - 1];
   const rng = new Rng(n * 7349 + 31);
   const t = Math.min(1, (n - TUTORIAL_COUNT - 1) / 26);
