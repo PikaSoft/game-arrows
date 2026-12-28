@@ -2089,25 +2089,26 @@ spool of yarn. Three spools of a colour fill a basket. Unravel the whole model t
 ### Levels
 
 Levels 1 to 3 are tutorials. After that, level N is generated from N as the seed. There are
-twelve hand-made models; each run of twelve levels shows every one once, with new colours,
-layers and baskets. Levels grow from about 27 spools and 5 colours to about 115 and 8 over the
-first 40, then vary.
+twenty hand-made models; each run of twenty levels shows every one once, with new colours,
+layers and baskets. Levels grow from about 40 spools and 5 colours to about 125 and 10 over the
+first 30, then vary. Small models hold less yarn, so theirs stay shorter.
 
 The generator (`src/games/yarn/core/levels.ts`) colours the yarn by playing the level forwards.
 At each step it takes a colour an open basket wants, or one due later that has to wait in a
 slot, and gives it to a patch that could be pulled at that moment. So the way the level was made
 is proof that it can be won. Outer layers lean towards the model's natural colours.
 
-The difficulty label is the share of careful random playthroughs (pull what a basket wants if
-anything is, otherwise fill a slot) that end in a tangle. Of up to 30 deals the one closest to
-the level's target is kept:
+The difficulty label is the share of playthroughs that end in a tangle when played by something
+that thinks one pull ahead: it fills the fullest basket first, parks colours the next two baskets
+want, and prefers pulls that uncover something useful (`thinkingPlayout` in `core/solver.ts`). Of
+up to 50 deals the one closest to the level's target is kept:
 
 | Label | Playthroughs that get stuck |
 | --- | --- |
-| Easy | under 20% |
-| Medium | 20% to 45% |
-| Hard | 45% to 70% |
-| Super Hard | 70% or more |
+| Easy | under 12% |
+| Medium | 12% to 35% |
+| Hard | 35% to 65% |
+| Super Hard | 65% or more |
 
 Hover the label in game to see the number.
 
