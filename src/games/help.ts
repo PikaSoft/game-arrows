@@ -523,4 +523,18 @@ export const HELP: Record<string, Help> = {
       'Turn your phone sideways for a bigger view. You can turn it at any time.',
     ],
   },
+  screws: {
+    goal: 'Drop every plate off the board by moving its screws to other holes. The screws themselves stay.',
+    tips: [
+      'Tap a screw to lift it, then tap an empty hole to move it there. Take the screws out of the plate to drop it.',
+      'A plate on one screw swings. It can uncover a hole, or cover one. A covered hole takes no screw.',
+      'Where a hole in a plate lines up with a hole in the board, a screw goes through both and holds the plate.',
+      'Plates bump into any screw that does not go through them. If a falling plate gets caught, move the screw that caught it.',
+      'Plates of the same layer bump into each other. A plate on another layer slides over or under.',
+      'Dotted rings mark board holes that a plate is covering. Plan how to uncover them.',
+      'Holes are scarce, so leave each screw where it blocks nothing. A screw in a plate\'s own hole has to come out again.',
+      'Finish within par for three stars. Undo is free and unlimited, and undone moves do not count.',
+      'Each hint costs a star. It shows the next move, after going back to a position that can still be won in par if you have strayed.',
+    ],
+  },
 };

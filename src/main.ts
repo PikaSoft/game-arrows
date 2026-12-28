@@ -43,6 +43,7 @@ import { createSweets } from './games/sweets/ui';
 import { createPins } from './games/pins/ui';
 import { createBubbles } from './games/bubbles/ui';
 import { createSlings } from './games/slings/ui';
+import { createScrews } from './games/screws/ui';
 import { HELP } from './games/help';
 import { GameModule, Shell } from './games/types';
 import { hubLogo, starIcon } from './shared/icons';
@@ -331,6 +332,7 @@ games.push(
   createYarn(shell),
   createBubbles(shell),
   createSlings(shell),
+  createScrews(shell),
 );
 
 document.addEventListener('keydown', (e) => {
