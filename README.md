@@ -56,6 +56,7 @@ Real-time games pause while it is open.
 | Rock Blaster | Steer a ship through drifting rocks and blast them into smaller pieces. Endless. |
 | Hungry Hole | Slide a hole round town, swallow everything that fits and outgrow five rivals in two minutes. Or topple candy structures, with no clock. |
 | Sweet Swap | Swap neighbouring candies to line up three or more. Levels with goals, or endless. |
+| Pin Drop | Pull pins in the right order to drop every ball into the cup in colour. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -2009,6 +2010,55 @@ The difficulty label is the share of the bot's runs that miss the limit:
 
 Hover the label in game to see the number.
 
+## Pin Drop
+
+A tank of balls held up by pins, over a cup. Tap a pin to pull it out for good. Get the
+balls into the cup, all of them in colour.
+
+### Rules
+
+- **Pins** are flat, upright or slanted, and some cross. Balls roll down slanted ones.
+- **Grey balls** take the colour of any coloured ball they touch, and pass it on. A grey
+  ball in the cup ends the try.
+- **Big balls** do not fit through the neck. A spike bursts them into 12 small ones.
+- **Bombs** go off when they touch a ball or a spike, and destroy the balls around them.
+  Pins and walls shield the blast. A bomb in the cup ends the try.
+- **Spikes** stand on a wall or on a pin, and leave with that pin.
+- **Goal:** 70% of the most balls the solver saved. Once it is met and everything is at
+  rest, Finish ends the level there; pulling more pins can save more balls.
+- **Stars:** three for 95% of the solver's result, two for 85%, otherwise one.
+- **Hint:** one per level. It starts the level again and shows the first pin to pull. That
+  clear earns two stars at most.
+
+### Levels
+
+Levels 1 to 4 are tutorials. After that, level N is generated from N as the seed. Bombs
+start at level 8 and big balls at 14, and both can share a level from 22. Tanks grow from
+about 4 pins to 7 over the first 35 levels, then vary, with some easier ones.
+
+The physics (`src/games/pins/core/sim.ts`) runs in fixed steps and goes to sleep once
+everything is at rest, so waiting never changes what happens next. It uses only basic
+arithmetic and square roots, so a level plays the same on every device.
+
+The generator (`src/games/pins/core/levels.ts`) stacks chambers of balls, bombs and spikes
+at random. The solver (`src/games/pins/core/solver.ts`) plays pull orders on the real
+physics, always from rest, and a tank is kept only if some order saves at least 85% of the
+balls, half or fewer of the random orders pass, and every pin matters. Each level keeps the
+less forgiving of two such tanks. Pulling a pin while balls are still moving is allowed, but
+the solver never does it, so no level needs quick timing.
+
+The difficulty label is the share of random pull orders that pass, plus 15% if pulling the
+pins from the top down passes, since that is what most people try first:
+
+| Label | Score |
+| --- | --- |
+| Easy | 32% or more |
+| Medium | 17% to 31% |
+| Hard | 6% to 16% |
+| Super Hard | under 6% |
+
+Hover the label in game to see the share.
+
 ## Development
 
 ```bash
@@ -2020,7 +2070,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -2050,6 +2100,7 @@ src/games/fruit/       Fruit Drop: physics and rules in core/sim.ts (fixed steps
 src/games/raiders/     Star Raiders: rules in core/sim.ts (fixed steps), endless waves
 src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps), the town in core/town.ts, candy mode in candy/
 src/games/sweets/      Sweet Swap: squares and falling in core/board.ts, powers in core/specials.ts, a play in core/game.ts, the bot in core/bot.ts
+src/games/pins/        Pin Drop: physics and rules in core/sim.ts (fixed steps), tanks in core/levels.ts, pull orders in core/solver.ts
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 
