@@ -56,6 +56,7 @@ Real-time games pause while it is open.
 | Rock Blaster | Steer a ship through drifting rocks and blast them into smaller pieces. Endless. |
 | Hungry Hole | Slide a hole round town, swallow everything that fits and outgrow five rivals in two minutes. Or topple candy structures, with no clock. |
 | Sweet Swap | Swap neighbouring candies to line up three or more. Levels with goals, or endless. |
+| Loose Thread | Unravel a knitted 3D model patch by patch and sort the yarn into baskets. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -2008,6 +2009,65 @@ The difficulty label is the share of the bot's runs that miss the limit:
 | Super Hard | 30% or more |
 
 Hover the label in game to see the number.
+
+## Loose Thread
+
+A knitted model stands under a row of baskets. Tap a patch and its top layer unravels into a
+spool of yarn. Three spools of a colour fill a basket. Unravel the whole model to win.
+
+### Rules
+
+- **Looking:** drag to turn the model, pinch or scroll to zoom. Hold a patch to see every
+  layer of yarn in it, top layer first; the ones a basket wants now are ringed.
+- **Pulling:** patches are one to five layers deep, each layer its own colour. When the last
+  one goes, the patch is gone and you can see inside.
+- **Covered patches:** a patch with another on top (sea under land, a wall under a window)
+  can't be pulled until the one on top is gone.
+- **Baskets:** three are open. A full one ships and the next in line takes its place. The
+  next two are always shown.
+- **Slots:** yarn no open basket wants waits in one of five slots, and hops into a basket of
+  its colour as soon as one arrives.
+- **Tangles:** with the slots full and nothing in reach that a basket wants, a card offers
+  Undo, the extra basket or a restart.
+- **Undo** is free and unlimited. Undoing past the extra basket gives it back.
+- **Stars:** three, less one for each hint and one for the extra (fourth) basket, never under
+  one. There are three hints a level. A hint turns the model to show a patch that still
+  leads to a win, and says so for free if there is none.
+- **Colour-blind play:** each colour has its own shape on baskets and spools. A switch in the
+  game's settings puts the shapes on the model too.
+
+### Levels
+
+Levels 1 to 3 are tutorials. After that, level N is generated from N as the seed. There are
+twelve hand-made models; each run of twelve levels shows every one once, with new colours,
+layers and baskets. Levels grow from about 27 spools and 5 colours to about 115 and 8 over the
+first 40, then vary.
+
+The generator (`src/games/yarn/core/levels.ts`) colours the yarn by playing the level forwards.
+At each step it takes a colour an open basket wants, or one due later that has to wait in a
+slot, and gives it to a patch that could be pulled at that moment. So the way the level was made
+is proof that it can be won. Outer layers lean towards the model's natural colours.
+
+The difficulty label is the share of careful random playthroughs (pull what a basket wants if
+anything is, otherwise fill a slot) that end in a tangle. Of up to 30 deals the one closest to
+the level's target is kept:
+
+| Label | Playthroughs that get stuck |
+| --- | --- |
+| Easy | under 20% |
+| Medium | 20% to 45% |
+| Hard | 45% to 70% |
+| Super Hard | 70% or more |
+
+Hover the label in game to see the number.
+
+### Models
+
+`core/models.ts` builds each model from patches cut out of simple surfaces (`core/surface.ts`):
+eggs, spun profiles, tubes and panels. To add one, list its patches with a colour and a tier (1
+for things lying on the body, 2 for things on those). Which patches cover which is worked out
+from the shapes. The knitting is drawn by a WebGL 2 shader (`render/renderer.ts`), so there are
+no image or model files. Taps are tested against the same triangles in `core/mesh.ts`.
 
 ## Development
 

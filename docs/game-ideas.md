@@ -42,6 +42,7 @@ and art for each one and don't copy a specific existing game.
 | 28 | ~~[Pair Flip](#28-pair-flip)~~ | Memory | Casual | Small | **Built** (`src/games/flip/`) |
 | 29 | ~~[Cage Sums](#29-cage-sums)~~ | Deduction | Logic | Medium | **Built** (`src/games/cages/`) |
 | 30 | ~~[Sweet Swap](#30-sweet-swap)~~ | Match three | Casual | Medium | **Built** (`src/games/sweets/`) |
+| 31 | ~~[Loose Thread](#31-loose-thread)~~ | Colour sorting | Casual | Large | **Built** (`src/games/yarn/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1279,3 +1280,19 @@ and a move limit, plus an endless board.
 - Frosting that spreads, or candies locked in place.
 - Goals that bring an item down to the bottom of the board.
 - Candies sliding diagonally round frosting.
+
+---
+
+## 31. Loose Thread
+
+> **Built.** Loose Thread is in the collection (`src/games/yarn/`, route `#/yarn`). See the
+> Loose Thread section of the README for how it works.
+
+**Idea.** Unravel a knitted 3D model patch by patch and sort the yarn into baskets by colour,
+with only five slots for yarn no basket wants yet.
+
+**Not built yet**
+
+- More models.
+- Tools that pull a covered patch or clear the slots.
+- Patches knitted shut until a certain basket ships.
