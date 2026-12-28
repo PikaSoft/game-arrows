@@ -13,7 +13,7 @@ export class Session {
   /** The patch the last hint pointed at, until the next move. */
   hinted: number | null = null;
   readonly total: number;
-  private history: State[] = [];
+  protected history: State[] = [];
 
   constructor(readonly level: YarnLevel) {
     this.state = start(level);

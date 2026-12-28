@@ -59,6 +59,7 @@ Real-time games pause while it is open.
 | Pin Drop | Pull pins in the right order to drop every ball into the cup in colour. |
 | Loose Thread | Unravel a knitted 3D model patch by patch and sort the yarn into baskets. |
 | Bubble Pop | Shoot bubbles to match three or more; whatever they held up drops. Levels with goals, or endless. |
+| Take Apart | Unscrew a 3D model piece by piece and sort the screws into boxes by colour. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -2177,6 +2178,66 @@ The difficulty label is the share of the bot's runs that miss the limit:
 
 Hover the label in game to see the number.
 
+## Take Apart
+
+A 3D model is held together by coloured screws. Take them out, sort them into boxes by colour,
+and the parts fall off one after another. Take the whole model apart to win.
+
+### Rules
+
+- **Looking:** drag to turn the model, pinch or scroll to zoom.
+- **Screws:** tap one to take it out. It can only come out if nothing stands right in front of
+  it; tap a blocked one and whatever is in its way shakes.
+- **Parts** fall off once no screw holds them and nothing is still screwed onto them.
+- **Boxes:** three are open and each takes three screws of its colour. A full one leaves and the
+  next in line takes its place. The next two are always shown.
+- **Spare holes:** a screw no open box wants waits in one of five holes, and moves to a box of
+  its colour as soon as one arrives.
+- **Out of holes:** with the holes full and no box wanting a screw in reach, a card offers Undo,
+  an extra hole, an extra box or a restart.
+- **Undo** is free and unlimited. Undoing past the extra hole or box gives it back.
+- **Stars:** three, less one for each hint, one for the extra (sixth) hole and one for the extra
+  (fourth) box, never under one. There are three hints a level. A hint turns the model to show a
+  screw that still leads to a win, and says so for free if there is none.
+- **Colour-blind play:** each colour has its own shape on boxes and loose screws. A switch in the
+  game's settings puts the shapes on the screws in the model too.
+
+### Levels
+
+Levels 1 to 3 are tutorials. After that, level N is generated from N as the seed. There are
+fourteen hand-made models; each run of fourteen levels shows every one once, with new screws,
+colours and boxes. Levels grow from about 36 screws and 5 colours to about 80 and 10 over the
+first 30, then vary. Small models have room for fewer screws.
+
+Boxes, spare holes and covered screws follow the same rules as Loose Thread, so the two games
+share `yarn/core/rules.ts` and `yarn/core/solver.ts`. The generator
+(`src/games/screws/core/levels.ts`) also colours screws by playing the level forwards, which
+proves that it can be won. On harder levels that playthrough goes for screws it has just
+uncovered, so more of the ones in plain sight at the start are best left alone.
+
+The difficulty label is measured as in Loose Thread: the share of playthroughs that get stuck
+when played by something that thinks one move ahead. Of up to 40 deals the one closest to the
+level's target is kept:
+
+| Label | Playthroughs that get stuck |
+| --- | --- |
+| Easy | under 12% |
+| Medium | 12% to 35% |
+| Hard | 35% to 65% |
+| Super Hard | 65% or more |
+
+Hover the label in game to see the number.
+
+### Models
+
+`core/models.ts` builds each model from simple solids (`core/solids.ts`): rounded boxes, shapes
+turned on a lathe, and plates cut from an outline. To add one, list its parts, each with the
+parts it is screwed onto (`on`) and the most screws it may have; a part with `most: 0` and
+nothing on it is glued and falls with its parent. `core/fit.ts` works out where screws can go and
+what covers each one, and leaves out spots that could never be reached. The tests take every
+model fully apart and check that each screw can be seen when it is free. The models are drawn
+with WebGL 2, so there are no image or model files.
+
 ## Development
 
 ```bash
@@ -2186,9 +2247,9 @@ npm test         # unit tests (generators, solvers, rules)
 npm run build    # production build in dist/
 ```
 
-Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode). There are no runtime dependencies. Progress
+Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode, Loose Thread and Take Apart). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1`, `screws.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -2220,6 +2281,7 @@ src/games/hole/        Hungry Hole: rules and rivals in core/sim.ts (fixed steps
 src/games/sweets/      Sweet Swap: squares and falling in core/board.ts, powers in core/specials.ts, a play in core/game.ts, the bot in core/bot.ts
 src/games/pins/        Pin Drop: physics and rules in core/sim.ts (fixed steps), tanks in core/levels.ts, pull orders in core/solver.ts
 src/games/bubbles/     Bubble Pop: the staggered grid in core/board.ts, shot paths in core/aim.ts, a play in core/game.ts, the bot in core/bot.ts
+src/games/screws/      Take Apart: shapes in core/solids.ts, models in core/models.ts, screw places and what covers them in core/fit.ts; box rules shared with yarn/
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 
