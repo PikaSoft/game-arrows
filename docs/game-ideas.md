@@ -48,6 +48,7 @@ and art for each one and don't copy a specific existing game.
 | 34 | ~~[Chick Flick](#34-chick-flick)~~ | Slingshot | Casual | Large | **Built** (`src/games/slings/`) |
 | 35 | ~~[Unscrewed](#35-unscrewed)~~ | Physics puzzle | Closest | Large | **Built** (`src/games/screws/`) |
 | 36 | ~~[Take Apart](#36-take-apart)~~ | Colour sorting | Casual | Large | **Built** (`src/games/apart/`) |
+| 37 | ~~[Deep Dig](#37-deep-dig)~~ | Mining and upgrades | Arcade | Large | **Built** (`src/games/dig/`) |
 
 Effort is a rough guide next to Squeeze: small is under half of its code, large is
 more than all of it.
@@ -1381,3 +1382,18 @@ five spare holes for screws no box wants yet.
 - More models.
 - A shuffle that swaps the colours of the screws still in place.
 - Parts that swing on their last screw before they fall.
+
+---
+
+## 37. Deep Dig
+
+> **Built.** Deep Dig is in the collection (`src/games/dig/`, route `#/dig`). See the
+> Deep Dig section of the README for how it works.
+
+**Idea.** Drill down for ore, bring it up before the fuel runs out, and buy a better digger
+to go deeper. One long game saved as it goes, rather than levels.
+
+**Not built yet**
+
+- Radio messages on the way down, and a guardian at the bottom.
+- Moving a mine to another device.

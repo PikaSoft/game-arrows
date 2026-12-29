@@ -6,6 +6,7 @@ import { createBridges } from './games/bridges/ui';
 import { createCages } from './games/cages/ui';
 import { createCodes } from './games/codes/ui';
 import { createCrates } from './games/crates/ui';
+import { createDig } from './games/dig/ui';
 import { createFall } from './games/fall/ui';
 import { createFence } from './games/fence/ui';
 import { createFlip } from './games/flip/ui';
@@ -335,6 +336,7 @@ games.push(
   createSlings(shell),
   createScrews(shell),
   createApart(shell),
+  createDig(shell),
 );
 
 document.addEventListener('keydown', (e) => {
