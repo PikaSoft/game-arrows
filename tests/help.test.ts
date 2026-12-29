@@ -35,7 +35,7 @@ import { yarnSpecFor } from '../src/games/yarn/core/difficulty';
 import { buildLevel } from '../src/games/arrows/core/levels';
 import { HELP } from '../src/games/help';
 
-const IDS = ['arrows', 'sandglass', 'snake', 'snake-trails', 'squeeze', 'pipes', 'lines', 'crates', 'lights', 'ice', 'picture', 'numbers', 'tents', 'mines', 'bricks', 'stack', 'lanes', 'merge', 'words', 'stars', 'loop', 'fruit', 'raiders', 'codes', 'beams', 'tones', 'bridges', 'shapes', 'pairs', 'cages', 'pegs', 'tumble', 'flip', 'fence', 'glider', 'hop', 'fall', 'gobble', 'rocks', 'hole', 'sweets', 'pins', 'yarn', 'bubbles', 'slings', 'screws', 'apart'];
+const IDS = ['arrows', 'sandglass', 'snake', 'snake-trails', 'squeeze', 'pipes', 'lines', 'crates', 'lights', 'ice', 'picture', 'numbers', 'tents', 'mines', 'bricks', 'stack', 'lanes', 'merge', 'words', 'stars', 'loop', 'fruit', 'raiders', 'codes', 'beams', 'tones', 'bridges', 'shapes', 'pairs', 'cages', 'pegs', 'tumble', 'flip', 'fence', 'glider', 'hop', 'fall', 'gobble', 'rocks', 'hole', 'sweets', 'pins', 'yarn', 'bubbles', 'slings', 'screws', 'apart', 'dig'];
 
 const SPECS: Record<string, (n: number) => { tip?: string }> = {
   beams: beamSpecFor,

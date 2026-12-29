@@ -65,6 +65,29 @@ export class Sfx {
     o.stop(t + 0.25);
   }
 
+  /** A low grinding rumble while a tile is drilled. */
+  drill(duration: number, volume = 0.13): void {
+    const ctx = this.ready();
+    if (!ctx || !this.noise) return;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 4;
+    lp.frequency.setValueAtTime(260, t);
+    lp.frequency.linearRampToValueAtTime(420, t + duration);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(volume, t + 0.03);
+    g.gain.setValueAtTime(volume, t + duration * 0.85);
+    g.gain.linearRampToValueAtTime(0.0001, t + duration);
+    src.connect(lp).connect(g).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + duration + 0.02);
+  }
+
   blip(): void {
     const ctx = this.ready();
     if (!ctx) return;

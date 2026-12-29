@@ -62,6 +62,7 @@ Real-time games pause while it is open.
 | Chick Flick | Fling chicks from a slingshot and bring down the foxes' forts. Best played sideways. |
 | Unscrewed | Move screws from hole to hole until every plate drops off the board. |
 | Take Apart | Unscrew a 3D model piece by piece and sort the screws into boxes by colour. |
+| Deep Dig | Dig for ore, sell it, build a better digger and bring up the relic 3,000 m down. The mine is saved as you play. |
 
 Ideas for more games, with notes on building each one, are in
 [docs/game-ideas.md](docs/game-ideas.md).
@@ -2354,6 +2355,47 @@ what covers each one, and leaves out spots that could never be reached. The test
 model fully apart and check that each screw can be seen when it is free. The models are drawn
 with WebGL 2, so there are no image or model files.
 
+## Deep Dig
+
+A mining game that lasts: drill down for ore, fly it back up before the fuel runs out, sell
+it, and spend the money on a better digger. A relic is buried 3,000 m down. Bringing it up
+wins, and the mine carries on afterwards. A first win takes an hour or two.
+
+### Rules
+
+- **Moving:** press anywhere and drag. Up flies, sideways drives, and pushing down or
+  sideways against the ground drills it, one tile at a time. Drilling needs the ground
+  underfoot, and never goes up. Deeper ground takes longer. Arrows and W, A, S and D work too.
+- **Fuel** burns fastest when flying and drilling, and not at all when parked at the surface.
+- **Hull:** landing faster than 9 tiles a second hurts, and so do lava (from 750 m) and gas
+  pockets (from 1,000 m, shown only by faint bubbles). Cooling makes lava and gas hurt less.
+- **Boulders** can't be drilled, only blasted.
+- **Ore:** ten kinds, worth more the deeper they are. Each takes one place in the hold; ore
+  drilled with the hold full is lost.
+- **Surface:** park at the fuel pump, ore buyer, workshop or supply shop and a button opens it.
+  The workshop has six upgrades of six tiers each. The supply shop mends the hull and sells
+  spare fuel, repair kits, dynamite and teleporters, up to nine of each.
+- **Tow:** out of fuel or hull, the digger is towed up. That costs the ore aboard and 10% of
+  the cash. Half a tank and half a hull come free, so there is always a way to carry on.
+
+### Saving
+
+The mine is saved every two seconds of play, after every sale, purchase, item and tow, and
+when the game is paused, left or closed. It comes back in the same spot. What a tile holds is
+worked out from the mine's seed and the tile's position (`src/games/dig/core/world.ts`), so a
+save only needs one bit per tile for what has been dug, about 3 KB in all. A save that can't
+be read starts a new mine, and one with odd figures has them put within limits.
+
+If the layout of the ground ever changes, raise `WORLD_VERSION` and keep the old layout for
+mines saved under the old number; a test fails if the layout changes by accident.
+
+New mine on the home screen starts again but keeps the records (deepest, total sold, relics).
+Resetting the game from its settings erases those too.
+
+The rules (`src/games/dig/core/sim.ts`) run in fixed steps of 1/120 s with no drawing. The
+tests check that the relic can be reached without dynamite on 60 seeds, and a simple test
+player plays whole mines with the real controls, from no money to the relic.
+
 ## Development
 
 ```bash
@@ -2365,7 +2407,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode, Loose Thread and Take Apart). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1`, `screws.v1`, `apart.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1`, `screws.v1`, `apart.v1`, `dig.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 
@@ -2400,6 +2442,7 @@ src/games/bubbles/     Bubble Pop: the staggered grid in core/board.ts, shot pat
 src/games/slings/      Chick Flick: rigid bodies in core/physics.ts, rules in core/sim.ts, forts in core/levels.ts and core/forts.ts, throws in core/solver.ts
 src/games/screws/      Unscrewed: plate physics and rules in core/sim.ts (fixed steps), boards in core/levels.ts, search in core/solver.ts
 src/games/apart/       Take Apart: shapes in core/solids.ts, models in core/models.ts, screw places and what covers them in core/fit.ts; box rules shared with yarn/
+src/games/dig/         Deep Dig: the ground in core/world.ts, rules and saving in core/sim.ts (fixed steps), prices in core/economy.ts
 tools/build-words.mjs  builds Word Grid's word list from 12dicts
 ```
 

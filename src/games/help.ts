@@ -552,4 +552,20 @@ export const HELP: Record<string, Help> = {
       'Every colour has its own shape. Settings can show the shapes on the screws in the model as well.',
     ],
   },
+  dig: {
+    goal: 'Dig for ore, bring it up and sell it, and spend the money on a better digger. A relic is buried at the very bottom, 3000 m down. Bring it up to win.',
+    tips: [
+      'Drag down to dig, sideways to drive, up to fly. Watch your fuel.',
+      'You can drill down and sideways, but only with the ground under you, and never up. Fly back the way you came.',
+      'Park at a building on the surface and a button opens it: sell ore, fill the tank, mend the hull, and buy upgrades and items.',
+      'Head up well before the tank is empty. The climb back needs fuel too, more of it the deeper you are.',
+      'Long drops hurt when you land. Drag up a little on the way down to slow yourself.',
+      'Each ore takes one place in the hold. Once the hold is full, any more ore you drill is lost.',
+      'Grey boulders cannot be drilled. Go round them, or clear the tiles round you with dynamite, which destroys ore as well.',
+      'Lava glows from about 750 m. Gas from 1000 m is harder to spot: look for faint bubbles in the earth. Better cooling makes both hurt less.',
+      'If you run out of fuel or wreck the digger you are towed up. That costs your ore and a tenth of your cash, but never your upgrades, items or tunnels.',
+      'Your mine is saved as you go, so you can stop at any time and carry on later from the same spot.',
+      'Keys: arrows or W, A, S and D to move, E or Enter to open a building, 1 to 4 for items, Space or P to pause.',
+    ],
+  },
 };
