@@ -1876,6 +1876,12 @@ and the tests can play whole waves.
 Two modes, picked on the game's home screen: **Town**, a two-minute race against rivals, and
 **Candy**, an endless one with nothing to lose.
 
+**Breaks:** once three plates of candy have been cleared, both modes lock for 5 minutes and the
+game's home screen counts down. Any 5 minutes without playing clears the count, whenever they
+come. Time in Town counts as playing; time paused, on a menu or away from the tab does not. The
+count is kept through a reload, and resetting progress leaves it alone. The rules are in
+`src/games/hole/game/rest.ts`.
+
 ### Town
 
 You are a hole in the ground, sliding round a small town. Anything that fits drops in, and
@@ -1932,7 +1938,7 @@ down, piece by piece, into the hole. There is no clock, no rivals and no way to 
 - **Treats:** glowing sweets have a power. The burst throws everything near it outwards, and
   the arrow makes the hole 1.6 times as wide for 8 seconds.
 - **Finishing:** at 90% eaten the hole swells until it has taken the rest and the plate too.
-  The next plate opens from there, without a stop. Turn off "Candy finishes by itself" in the
+  The next plate opens from there, without a stop unless a break is due. Turn off "Candy finishes by itself" in the
   game's settings to eat every last piece yourself; the HUD then counts the pieces left from
   90% on. The switch works part way through a plate, and resetting progress leaves it alone.
 - **Worlds:** each plate belongs to one of 21, in turn, with its own colours, structures and
@@ -2407,7 +2413,7 @@ npm run build    # production build in dist/
 
 Built with Vite, TypeScript and Canvas 2D (WebGL 2 for Hungry Hole's candy mode, Loose Thread and Take Apart). There are no runtime dependencies. Progress
 and settings are stored in the browser's localStorage (`arrow-escape.v1`,
-`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1`, `screws.v1`, `apart.v1`, `dig.v1` and `pocket-puzzles.settings.v1`).
+`sandglass.v1`, `snake.v1`, `snake-trails.v1`, `squeeze.v1`, `pipes.v1`, `lines.v1`, `crates.v1`, `lights.v1`, `ice.v1`, `picture.v1`, `numbers.v1`, `tents.v1`, `mines.v1`, `bricks.v1`, `stack.v1`, `lanes.v1`, `merge.v1`, `words.v1`, `stars.v1`, `loop.v1`, `fruit.v1`, `codes.v1`, `beams.v1`, `tones.v1`, `bridges.v1`, `shapes.v1`, `pairs.v1`, `cages.v1`, `pegs.v1`, `tumble.v1`, `flip.v1`, `fence.v1`, `glider.v1`, `hop.v1`, `fall.v1`, `gobble.v1`, `rocks.v1`, `hole.v1`, `hole-candy.v1`, `hole-rest.v1`, `sweets.v1`, `pins.v1`, `bubbles.v1`, `screws.v1`, `apart.v1`, `dig.v1` and `pocket-puzzles.settings.v1`).
 
 ### Layout
 

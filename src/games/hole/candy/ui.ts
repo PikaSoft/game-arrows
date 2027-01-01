@@ -2,6 +2,7 @@ import { icons, pauseIcon } from '../../../shared/icons';
 import { Shell } from '../../types';
 import { holeControls } from '../controls';
 import { CandyProgress, loadCandy, resetCandy, saveCandy } from '../game/storage';
+import { Sitting, notePlate, notePlay, restLeft } from '../game/rest';
 import { CandyRenderer, INTRO } from './renderer';
 import { CandyEvents, CandySim, FINISH_AT, STEP_HZ, State } from './sim';
 
@@ -28,8 +29,8 @@ export interface CandyMode {
   setAutoFinish(on: boolean): void;
 }
 
-/** Candy mode's own screen: no clock, no rivals, one plate after another. */
-export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void): CandyMode {
+/** Candy mode's own screen: no clock, no rivals, one plate after another until a break is due. */
+export function createCandy(shell: Shell, root: HTMLElement, sitting: Sitting, goHome: () => void): CandyMode {
   const progress = loadCandy();
   const { sfx, modalOpen, closeModal } = shell;
   root.insertAdjacentHTML(
@@ -186,7 +187,8 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
       nextIn = NEXT_AFTER;
       progress.stage = s.stage + 1;
       saveCandy(progress);
-      renderer!.say(`Plate ${s.stage} cleared!`, `Best run: ${bestRun} in a row`);
+      notePlate(sitting);
+      renderer!.say(`Plate ${s.stage} cleared!`, restLeft(sitting) ? 'Time for a break' : `Best run: ${bestRun} in a row`);
       sfx.chime();
       shell.vibrate([15, 40, 15]);
     }
@@ -211,6 +213,7 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
     if (phase === 'playing') {
       if (modalOpen() || document.visibilityState !== 'visible') pause();
       else if (renderer!.age > INTRO) {
+        notePlay(sitting);
         s.setMove(...controls.read());
         acc += dt;
         const stepMs = 1000 / STEP_HZ;
@@ -223,6 +226,8 @@ export function createCandy(shell: Shell, root: HTMLElement, goHome: () => void)
         hud();
       }
     } else if (phase === 'cleared' && !modalOpen() && (nextIn -= dt / 1000) <= 0) {
+      // The home screen counts the break down.
+      if (restLeft(sitting)) return goHome();
       // Straight on to a bigger plate, with the finger still down if it is.
       load();
       phase = 'playing';
