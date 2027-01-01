@@ -1,8 +1,10 @@
+import { fmt } from '../../shared/format';
 import { holeLogo, icons, pauseIcon } from '../../shared/icons';
 import { GameModule, Shell } from '../types';
 import { createCandy } from './candy/ui';
 import { holeControls } from './controls';
 import { Events, HOLES, HoleSim, MAX_SIZE, NAMES, STEP_HZ } from './core/sim';
+import { loadSitting, notePlay, PLATES_PER_SITTING, restLeft } from './game/rest';
 import { HoleProgress, loadHole, recordHoleGame, resetHole } from './game/storage';
 import { HOLE_COLORS, HoleRenderer } from './render/renderer';
 
@@ -21,6 +23,7 @@ const clock = (t: number) => {
 
 export function createHole(shell: Shell): GameModule {
   const progress: HoleProgress = loadHole();
+  const sitting = loadSitting();
   const { sfx, openModal, closeModal, modalOpen } = shell;
 
   const root = document.createElement('div');
@@ -34,6 +37,7 @@ export function createHole(shell: Shell): GameModule {
     <div class="logo">${holeLogo}</div>
     <h1>Hungry Hole</h1>
     <p>You are a hole in the ground. Swallow the town, from traffic cones to towers, and grow bigger than your rivals before time runs out. Or take your time with a table of candy.</p>
+    <p class="hole-rest" id="hh-rest" hidden>Time for a break! That was ${PLATES_PER_SITTING} plates. You can play again in <b></b>.</p>
     <button class="btn" id="hh-play">Town</button>
     <button class="btn" id="hh-play-candy">Candy</button>
     <button class="btn secondary" data-help>How to play</button>
@@ -68,7 +72,21 @@ export function createHole(shell: Shell): GameModule {
     renderer.theme = t;
   });
 
-  const candy = createCandy(shell, root, () => show('home'));
+  const candy = createCandy(shell, root, sitting, () => show('home'));
+
+  // ---------- Breaks ----------
+  let restTimer = 0;
+
+  /** Lock both modes while a break is on, and count it down on the home screen. */
+  function showRest() {
+    clearTimeout(restTimer);
+    const left = restLeft(sitting);
+    $('#hh-rest').hidden = !left;
+    // Rounded up, so that it never says 0:00 while the buttons are still locked.
+    $('#hh-rest b').textContent = fmt(left + 999);
+    $<HTMLButtonElement>('#hh-play').disabled = $<HTMLButtonElement>('#hh-play-candy').disabled = left > 0;
+    if (left) restTimer = window.setTimeout(showRest, left % 1000 || 1000);
+  }
 
   // ---------- Screens ----------
   function show(id: 'home' | 'game') {
@@ -76,6 +94,7 @@ export function createHole(shell: Shell): GameModule {
     if (id === 'home') {
       pause();
       candy.leave();
+      showRest();
       const p = progress;
       const c = candy.progress;
       $('#hh-play-candy').textContent = c.stage > 1 ? `Candy · plate ${c.stage}` : 'Candy';
@@ -248,6 +267,7 @@ export function createHole(shell: Shell): GameModule {
     if (phase === 'playing') {
       if (modalOpen() || document.visibilityState !== 'visible') pause();
       else {
+        notePlay(sitting);
         s.setMove(...controls.read());
         acc += dt;
         const stepMs = 1000 / STEP_HZ;
@@ -337,6 +357,7 @@ export function createHole(shell: Shell): GameModule {
     },
     enter: () => show('home'),
     leave: () => {
+      clearTimeout(restTimer);
       candy.leave();
       stop();
       sim = null;

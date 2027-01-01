@@ -443,6 +443,7 @@ export const HELP: Record<string, Help> = {
       'Candy: there are 21 worlds, some bouncy, some slippery, some with light or heavy gravity. Each has four centrepieces, so the first 84 plates are all different. At 90% eaten the hole swells up and takes the rest, plate and all.',
       'Candy: to eat every last piece yourself, turn off "Candy finishes by itself" in Settings.',
       'Candy: your plate is saved, and you start it from the beginning when you come back. The restart button builds it again.',
+      'Three plates of candy in one sitting bring on a five-minute break from both modes. Stay away for five minutes at any time and the count starts again.',
       'Keys: arrows or W, A, S and D to move, Space or P to pause.',
     ],
   },
